@@ -15,6 +15,7 @@
 \usepackage{longtable}
 \usepackage{array}
 \usepackage{xurl}
+\usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \definecolor{imageblue}{HTML}{24647C}
@@ -34,20 +35,20 @@
 \begin{document}
 
 \begin{center}
-{\Large\bfseries What Do Frozen Chest Radiograph Embeddings Add?\par}
+{\Large\bfseries From Chest Radiograph Findings to Ward Prognosis\par}
 \smallskip
-{\large Report-Finding Probes and Matched Ablations for 48-Hour Ward Deterioration\par}
+{\large A Frozen-Encoder Benchmark and an Incremental Test for 48-Hour Deterioration\par}
 \end{center}
 
 \section*{Abstract}
 
-Can a frozen chest radiograph encoder recover findings described in reports, and does its representation improve a downstream prediction once non-image information is available? On separate image-level tasks, we added frozen National Institutes of Health (NIH) DenseNet121 embeddings to anteroposterior/posteroanterior projection. Average precision increased from 0.528 to 0.856 for edema and from 0.669 to 0.884 for pleural effusion. A small balanced pneumothorax probe was inconclusive. We then used 48-hour intensive care unit (ICU) transfer or in-hospital death as a downstream test on patient-disjoint Symile-MIMIC ward splits. NIH embeddings alone outperformed a constant predictor. However, adding them to laboratory results, electrocardiogram (ECG) summaries, and projection changed test average precision by $-0.004$. The paired 95\% confidence interval was $-0.128$ to 0.146. Two image-derived scores for edema and effusion likewise showed no clear gain over laboratories and projection. The reused ward test set contained 26 events, so these comparisons do not rule out a useful gain. The experiments distinguish what can be decoded from a representation from what it adds to a specified downstream baseline.
+A frozen chest radiograph representation can encode findings documented in a report without improving prediction of a future clinical outcome. We benchmarked four frozen encoders (NIH DenseNet121, ImageNet DenseNet121, DeiT-Tiny, and Vim-Tiny) using linear probes for report-derived pulmonary edema and pleural effusion. Relative to models using anteroposterior/posteroanterior projection alone, test average precision (AP) increased from 0.528 to 0.794--0.886 for edema and from 0.669 to 0.880--0.916 for effusion. We then tested whether two NIH-derived finding scores improved prediction of intensive care unit transfer or in-hospital death within 48 hours of imaging beyond laboratories and projection. Among 198 held-out ward admissions with 26 events, adding the scores changed AP from 0.244 to 0.239 (paired difference, $-0.005$; 95\% confidence interval, $-0.075$ to $+0.056$). Thus, both report-derived findings were decodable beyond projection, but the ward analysis did not establish an incremental prognostic benefit for the two scores.
 
 \section*{Introduction}
 
 A frozen image encoder is useful for transfer when its features preserve information needed by a new task. For chest radiographs, this can mean recovering findings documented in a report or improving a downstream prediction that already uses other inputs. These are distinct tests: a representation can encode a finding without adding information to a downstream model. A comparison with a constant predictor also cannot show whether a model gains information from pixels beyond easily recorded acquisition cues such as radiographic projection.
 
-We used linear probes to test which selected report-derived findings can be decoded from frozen NIH DenseNet121 embeddings beyond anteroposterior (AP) or posteroanterior (PA) projection. We then used 48-hour ward deterioration as a downstream test, defined as first intensive care unit (ICU) transfer or in-hospital death. On matched admissions, we compared models with and without frozen ImageNet or NIH features under projection-only and structured baselines where applicable. Finally, we tested whether two inspectable, image-derived scores for edema and pleural effusion added information to the same downstream task. This design evaluates existing representations rather than proposing a new encoder or a clinical alert system.
+We benchmarked two DenseNet121 checkpoints, a vision transformer, and a vision state-space model on two report-derived findings, using anteroposterior (AP) or posteroanterior (PA) projection as the common control. We then asked whether two NIH DenseNet121 finding scores improved prediction of first intensive care unit (ICU) transfer or in-hospital death within 48 hours of imaging, beyond laboratories and projection. Full-embedding fusion examined a separate question: whether retaining the rest of the representation improved discrimination over a specified baseline. These comparisons evaluate existing representations rather than a new encoder or a clinical alert system.
 
 \section*{Methods}
 
@@ -65,21 +66,23 @@ We used 50 laboratory item--unit combinations selected from training data. For e
 
 \subsection*{Image Representations and Preprocessing}
 
-Both pipelines used the same image tensors and a $224\times224$ center crop. Frozen DenseNet121 encoders produced a 1024-dimensional vector by global average pooling of the final convolutional feature map, without an additional rectified linear activation, classification head, or fine-tuning.\cit{6} The ImageNet pipeline used the normalized 3-channel tensor with TorchVision ImageNet weights.\cit{7} The NIH pipeline reversed the supplied channel normalization and verified that all channels represented the same grayscale image. It mapped the single channel from $[0,1]$ to $[-1024,1024]$ for the TorchXRayVision \texttt{densenet121-res224-nih} encoder.\cit{8} We did not use combined weights trained on MIMIC-CXR. Because preprocessing and weights differed, this comparison estimates the difference between the two pipelines, not the isolated effect of the pretraining dataset.
+All four encoders used the same image tensors and a $224\times224$ center crop. The two DenseNet121 encoders produced 1024 features by global average pooling of the final convolutional map, without an additional rectified linear activation.\cit{6} The TorchVision ImageNet checkpoint used the normalized three-channel tensor.\cit{7} The NIH pipeline reversed the supplied channel normalization, verified that the channels represented the same grayscale image, and mapped the single channel from $[0,1]$ to $[-1024,1024]$ for the TorchXRayVision \texttt{densenet121-res224-nih} checkpoint.\cit{8} We did not use combined weights trained on MIMIC-CXR. DeiT-Tiny used a 192-dimensional final class token after rescaling the input to $[-1,1]$; Vim-Tiny used a 192-dimensional middle class token from the normalized three-channel input.\cit{11,12} No encoder was fine-tuned or used with its classification head. Comparisons are between encoder pipelines, not isolated tests of pretraining or architecture.
 
-The main model comparison used the same L2-regularized logistic regression pipeline with laboratories, ECG, and projection, with or without either image embedding. Additional analyses used a constant score equal to training prevalence, image features alone, projection alone, and matched comparisons with smaller structured baselines. We also compared shallow histogram gradient boosting models with laboratories and projection, with or without NIH embeddings. Trees had maximum depth 2, learning rate 0.05, at least 30 observations per leaf, and at most 63 bins. The number of iterations (50 or 100) and L2 penalty (1 or 10) were tuned without early stopping.
+For exploratory ward fusion, we added each frozen embedding or a concatenation of two embeddings to the same laboratories, ECG, and projection baseline. Additional controls used a constant score equal to training prevalence, image features alone, projection alone, and smaller structured baselines. We also compared shallow histogram gradient boosting with laboratories and projection, with or without NIH embeddings. Trees had maximum depth 2, learning rate 0.05, at least 30 observations per leaf, and at most 63 bins. The number of iterations (50 or 100) and L2 penalty (1 or 10) were tuned without early stopping.
 
 \subsection*{Image-Level Probes and Image-Derived Scores}
 
-In separate classification analyses, we compared projection alone with projection plus the frozen NIH representation for edema, pleural effusion, and pneumothorax. Image-level samples used the original splits, were deduplicated by examination, and retained only matched retrieval pairs where applicable. We included only explicit positive and negative CheXpert report-derived labels from MIMIC-CXR-JPG; uncertain and blank labels were not considered negative.\cit{9} In a small pneumothorax analysis we sampled an equal number of explicit negative and positive images within each split. Average precision (AP) from this balanced sample does not estimate performance at natural prevalence.
+For each finding, we compared a projection-only logistic probe with probes that added one of the four frozen embeddings to projection. The evaluation samples used the original patient-disjoint splits, were deduplicated by examination, and retained only matched retrieval pairs where applicable. We included only explicit positive and negative CheXpert report-derived labels from MIMIC-CXR-JPG; uncertain and blank labels were not considered negative.\cit{9} In a separate NIH pneumothorax pilot, we sampled an equal number of explicit negative and positive images within each split; AP from this balanced sample does not estimate performance at natural prevalence.
 
-For the ward risk analysis, separate regularized logistic classifiers (C $=$ 0.01) produced scores for edema and pleural effusion from the NIH embeddings. Scores for fitting the risk model were generated out of fold by patient, including within tuning folds. Validation and test scores came from image classifiers fitted on training patients only. Report labels were never direct inputs to the risk model. The comparison was laboratories plus projection with versus without the 2 image scores.
+For the ward risk analysis, two separate regularized logistic classifiers ($C=0.01$) produced edema and effusion scores from NIH embeddings alone, without projection. They were fitted only on training admissions with explicit labels for the respective finding. Scores for fitting the risk model were generated out of fold by patient, including within tuning folds, and scores for validation and test came from image classifiers fitted on training patients only. All ward test images received scores regardless of report-label availability; the risk model received scores, not report labels. The paired comparison used laboratories plus projection, with versus without the two scores, on the same admissions.
+
+For a descriptive follow-up, the one-third and two-thirds quantiles of predicted risk from the final laboratories-plus-projection model were estimated on its training admissions and applied unchanged on test. We summarized the two probe scores within these strata by medians and interquartile ranges. The scores were not treated as calibrated probabilities of a finding or of deterioration.
 
 \subsection*{Statistical Analysis}
 
-Models used the same patient-grouped 5-fold splits (seed 42) within training. Preprocessing was fitted only on the fitting partition. Numeric features were standardized, and missing values were mean-imputed with missingness indicators for individual laboratory inputs and for the ECG as a whole when included. For each logistic risk model, C was selected by mean training cross-validation AP from 0.0001, 0.001, 0.01, 0.1, and 1. Final models were fitted on the training set, and the separate validation set was used for checks. The original test set had been evaluated previously; these comparisons are exploratory, not independent validation.
+Models used the same patient-grouped 5-fold splits (seed 42) within training. Preprocessing was fitted only on the fitting partition. Numeric features were standardized, and missing values were mean-imputed with missingness indicators for individual laboratory inputs and for the ECG as a whole when included. For each benchmark probe and each logistic risk model, C was selected by mean training cross-validation AP from 0.0001, 0.001, 0.01, 0.1, and 1. Final models were fitted on the training set, and the separate validation set was used for checks. The original test set had been evaluated previously; these comparisons are exploratory, not independent validation.
 
-AP summarizes precision over increments in recall and is not the trapezoidal area under the precision-recall curve. For a constant predictor, test AP is the event fraction.\cit{10} We also report the area under the receiver operating characteristic curve (AUROC) and, for the 3 main matched models, Brier scores. Two-sided percentile 95\% CIs for within-cohort model differences were obtained from 2000 bootstrap resamples by patient. Models were compared on the same resamples. No multiplicity adjustment was applied. Differences were computed before rounding.
+AP summarizes precision over increments in recall and is not the trapezoidal area under the precision-recall curve. For a constant predictor, test AP is the event fraction.\cit{10} We also report the area under the receiver operating characteristic curve (AUROC). Two-sided percentile 95\% confidence intervals (CIs) used 2,000 paired patient bootstrap draws for the finding probes, two-score ward comparison, and original ward controls; the expanded full-embedding analysis used 10,000 draws. The paired bootstrap intervals were not adjusted for multiplicity, and differences were computed before rounding. For the expanded fusion analysis, we also compared per-patient squared prediction errors using two-sided Wilcoxon signed-rank tests with Holm adjustment across the eight fusion arms. This sensitivity analysis does not test differences in AP or AUROC.
 
 \section*{Results}
 
@@ -121,34 +124,46 @@ Filtering within the original splits yielded 3,950 training, 310 validation, and
 
 \subsection*{Edema and Pleural Effusion Are Decodable Beyond Projection}
 
-Adding NIH embeddings to projection improved average precision for report-derived edema and pleural effusion; the small, balanced pneumothorax probe was inconclusive (Fig.~\ref{fig:probe}; Table~\ref{tab:probe}). These image-level comparisons show which selected labels the linear probes could recover, not where in the image the evidence lay. When the two corresponding image-derived scores were added to the ward risk model with laboratories and projection, AP changed from 0.244 to 0.239. The confidence interval spanned both a decrease and an increase (Fig.~\ref{fig:probe}; Table~\ref{tab:sens}).
+Adding any of the four frozen embeddings to AP/PA improved test AP for report-derived edema and effusion. All eight paired CIs for the difference from projection alone excluded zero (Table~\ref{tab:probe}). The edema test sample contained 82 positive and 88 negative examinations; the effusion sample contained 166 positive and 90 negative examinations. These comparisons assess recovery of report labels, not independent diagnosis.
 
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Frozen-Encoder Benchmark for Report-Derived Findings}\label{tab:probe}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Pulmonary edema} & \multicolumn{2}{c}{Pleural effusion} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Input added to AP/PA & Test AP & $\Delta$AP (95\% CI) & Test AP & $\Delta$AP (95\% CI) \\
+\midrule
+None (AP/PA only) & 0.528 & --- & 0.669 & --- \\
+NIH DenseNet121 & 0.856 & 0.328 [0.255, 0.408] & 0.883 & 0.215 [0.161, 0.266] \\
+ImageNet DenseNet121 & 0.886 & 0.358 [0.282, 0.435] & 0.916 & 0.247 [0.193, 0.304] \\
+DeiT-Tiny & 0.862 & 0.334 [0.257, 0.413] & 0.880 & 0.212 [0.159, 0.264] \\
+Vim-Tiny & 0.794 & 0.266 [0.181, 0.351] & 0.881 & 0.212 [0.162, 0.263] \\
+\bottomrule
+\end{tabular}\par\smallskip
+\raggedright Within each finding, all models use the same test images. Differences are relative to the AP/PA-only model, using 2,000 paired patient bootstrap draws. AP cannot be compared directly across findings with different test prevalences.
+\end{table}
+
+\subsection*{Two NIH Finding Scores Did Not Show a Clear Prognostic Gain}
+
+On the separate ward test set, adding the edema and effusion scores to laboratories and projection changed AP from 0.244 to 0.239 (paired difference, $-0.005$; 95\% CI, $-0.075$ to $+0.056$). AUROC changed from 0.679 to 0.678 (paired difference, $-0.001$; 95\% CI, $-0.074$ to $+0.074$; Table~\ref{tab:sens}). Both intervals are compatible with a gain or a loss. In a descriptive comparison of the same test admissions, both scores had lower medians in the low baseline-risk stratum than in the middle and high strata, but the distributions overlapped (Supplement~\ref{sec:strata}).
+
+\IfFileExists{outputs/cxr-route1-violin.png}{%
+Figure~\ref{fig:probe-transfer} juxtaposes the two comparisons without treating their AP differences as directly comparable.
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[x=11.8cm,y=.67cm,font=\small\sffamily]
-  \fill[imageblue!6] (-.66,2.37) rectangle (.45,5.73);
-  \apaxis{5.73}
-  \node[anchor=west,font=\bfseries,text=imageblue] at (-.65,5.33) {Image level: add NIH embeddings to projection};
-  \node[anchor=west,font=\bfseries] at (-.65,1.83) {Ward level: add two scores to labs + projection};
-  \foreach \y/\label/\point/\lo/\hi/\ink in {
-    4.55/{Edema (82/88)}/.328/.255/.407/imageblue,
-    3.72/{Pleural effusion (166/90)}/.215/.162/.267/imageblue,
-    2.89/{Pneumothorax (17/17)}/.056/-.080/.237/baselinegray,
-    .96/{Edema + effusion scores}/-.005/-.075/.056/baselinegray} {
-      \node[anchor=west] at (-.65,\y) {\label};
-      \draw[\ink,thick] (\lo,\y) -- (\hi,\y);
-      \fill[\ink] (\point,\y) circle[radius=2pt];
-  }
-\end{tikzpicture}
-\caption{Finding probes and the downstream score test. Dots show the augmented model's test AP minus the baseline's; bars show paired patient-bootstrap 95\% confidence intervals. Image rows show positive/negative image counts for each separate report-label test set. The pneumothorax sample was balanced; its absolute AP does not estimate performance at natural prevalence. The last row tests two image-derived scores on the separate ward test set (198 admissions, 26 events), not the full embedding.}
-\label{fig:probe}
+\includegraphics[width=\linewidth]{outputs/cxr-route1-violin.png}
+\caption{Decodability of report-derived findings and the separate ward prognosis comparison. (A) Differences in average precision (AP) for each encoder plus projection versus projection alone. Violin widths show bootstrap densities of paired AP differences, not distributions of patients or scores. (B) Difference after adding two NIH-derived finding scores to laboratories and projection. Points and bars show observed differences and paired 95\% confidence intervals. The panels use different samples, endpoints, baselines, and horizontal scales.}
+\label{fig:probe-transfer}
 \end{figure}
+}{}
 
-\subsection*{The Incremental Ward Result Depends on the Baseline}
+\subsection*{Full-Embedding Fusion and Sensitivity Analyses}
 
-NIH embeddings alone outperformed a constant predictor (AP, 0.234 vs 0.131). When projection was the comparator, however, the AP difference was 0.058 (95\% CI, $-0.009$ to 0.215). With laboratories, ECG, and projection already included, neither pipeline showed a clear gain (Fig.~\ref{fig:ward}; Table~\ref{tab:main}). NIH had the higher point estimates of the two image pipelines on test, but the ranking reversed on validation. The test AP difference was 0.019 (95\% CI, $-0.066$ to 0.150).
+NIH embeddings alone outperformed a constant predictor (AP, 0.234 versus 0.131). Against projection alone, however, the incremental AP estimate was 0.058 (95\% CI, $-0.009$ to $+0.215$; Fig.~\ref{fig:ward}). With laboratories, ECG, and projection as the common baseline, the expanded analysis compared four individual encoders and four two-encoder combinations (Table~\ref{tab:main}). NIH DenseNet121 plus DeiT-Tiny had the highest AP point estimate (0.275 versus 0.234; difference, $+0.041$; 95\% CI, $-0.077$ to $+0.163$). Vim-Tiny had the highest AUROC point estimate (0.713 versus 0.662). Every interval for an AP or AUROC difference crossed zero. The smallest Holm-adjusted $p$ value for paired squared error was 0.288.
 
-The sensitivity analyses did not settle whether a different baseline or model could benefit. Adding NIH features to laboratories without projection yielded a positive point estimate, whereas including projection in the logistic baseline removed that apparent gain. A shallow histogram gradient boosting comparison with laboratories and projection also yielded a positive but imprecise estimate. The AP difference was 0.095 (95\% CI, $-0.057$ to 0.255; Table~\ref{tab:sens}).
+Removing ECG features and their missingness indicator increased test AP from 0.234 to 0.244 but decreased validation AP from 0.148 to 0.131. These changes do not establish that ECG adds or detracts from performance. With laboratories and projection, adding full NIH embeddings to shallow gradient boosting yielded a positive but imprecise AP difference of 0.095 (95\% CI, $-0.057$ to $+0.255$; Table~\ref{tab:sens}).
 
 \begin{figure}[htbp]
 \centering
@@ -175,9 +190,9 @@ A separate exploratory pilot evaluated 30-day acute readmission after discharge 
 
 \section*{Discussion}
 
-A finding can be readily decoded from a frozen representation without yielding a measurable improvement on a different task. Here the probes test whether the embedding carries information about selected report labels beyond projection. The two-score ablation asks whether a model benefits from adding those particular image-derived summaries. Neither experiment localizes features, attributes individual risk predictions, or tests whether the findings mediate any effect of the full embedding. A null or imprecise two-score result does not show that the full embedding ignores those findings.
+Across the four encoders, frozen features added information about two report-derived findings beyond projection. The ward experiment tested a narrower downstream question: whether two scores from one encoder improved discrimination beyond laboratories and projection. We did not observe a clear improvement in this cohort. The score distributions across predicted-risk strata describe how the two models' outputs vary together; they do not show that the image scores are redundant, explain the lack of a clear increment, or identify a subgroup that would benefit from imaging.
 
-Projection is an informative baseline because it may reflect acquisition circumstances or patient status. Its performance does not prove that the encoder relies on projection, but it makes a comparison against a constant alone insufficient to establish what pixels add. Earlier exploratory neural fusion models on the same test set also showed weak discrimination; these runs are not independent confirmation. The available estimates do not establish equivalence or rule out gains for other encoders, downstream models, or baselines.
+Projection may reflect acquisition circumstances or patient status, which makes it an informative control for the image probes. Its performance does not show that the encoders rely on projection, just as improvement over a constant does not establish improvement over a clinical baseline. The two-score and full-embedding comparisons evaluate different inputs; neither identifies which image features drive a risk prediction. Exploratory visualization checks are summarized in Supplement~\ref{sec:visual}. The wide intervals on the reused ward test set do not establish equivalence or exclude gains with other models or baselines.
 
 The imaging-indexed task is not directly comparable with repeated ward early warning measurements or disease-specific emergency department imaging studies.\cit{1,2} A future representation benchmark could prespecify the projection and multimodal controls and pair images with measurements taken near acquisition. It should also use a fresh test set large enough to distinguish a practically meaningful AP gain from noise. A separate evaluation with spatial annotations would be needed to test localization.
 
@@ -187,7 +202,7 @@ The selected Symile radiographs represent a subset of admissions imaged within a
 
 \section*{Conclusions}
 
-Frozen chest radiograph embeddings improved recognition of selected report-derived findings and contained standalone prognostic signal for 48-hour ICU transfer or death. Their incremental value over available structured variables at the time of imaging was not established.
+Four frozen chest radiograph encoders improved decoding of report-derived edema and effusion beyond projection alone. Adding two NIH-derived finding scores to laboratories and projection did not show a clear improvement in discrimination for 48-hour ICU transfer or in-hospital death. Decodability and incremental prognostic value require separate tests.
 
 \section*{References}
 
@@ -202,64 +217,43 @@ Frozen chest radiograph embeddings improved recognition of selected report-deriv
 \item TorchXRayVision. DenseNet121 model definitions and NIH-specific \url{densenet121-res224-nih} checkpoint. \url{https://github.com/mlmed/torchxrayvision/blob/master/torchxrayvision/models.py}
 \item Johnson A, Lungren M, Peng Y, et al. MIMIC-CXR-JPG: chest radiographs with structured labels. Version 2.0.0. PhysioNet; 2019. \url{doi:10.13026/8360-t248}
 \item Saito T, Rehmsmeier M. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. \textit{PLoS One}. 2015;10(3):\allowbreak e0118432. \url{doi:10.1371/journal.pone.0118432}
+\item Touvron H, Cord M, Douze M, Massa F, Sablayrolles A, J\'egou H. Training data-efficient image transformers \& distillation through attention. In: \textit{Proceedings of the International Conference on Machine Learning}; 2021.
+\item Zhu L, Liao B, Zhang Q, Wang X, Liu W, Wang X. Vision Mamba: efficient visual representation learning with bidirectional state space model. In: \textit{Proceedings of the International Conference on Machine Learning}; 2024.
 \end{enumerate}
 
 % ---------------- Back matter: tables (longtable) ----------------
 
 {\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{longtable}{@{}p{4.3cm}ccp{2.2cm}p{2.7cm}p{2.7cm}@{}}
-\caption{Test Performance for 48-Hour ICU Transfer or In-Hospital Death}\label{tab:main}\\
+\begin{longtable}{@{}lccrr@{}}
+\caption{Exploratory Full-Embedding Fusion for 48-Hour Ward Deterioration}\label{tab:main}\\
 \toprule
-Model & AP & AUROC & Comparator for difference & AP difference (95\% CI) & AUROC difference (95\% CI) \\
+Added image features & Test AP & Test AUROC & $\Delta$AP (95\% CI) & $\Delta$AUROC (95\% CI) \\
 \midrule
 \endfirsthead
-\caption[]{Test Performance for 48-Hour ICU Transfer or In-Hospital Death (continued)}\\
 \toprule
-Model & AP & AUROC & Comparator for difference & AP difference (95\% CI) & AUROC difference (95\% CI) \\
+Added image features & Test AP & Test AUROC & $\Delta$AP (95\% CI) & $\Delta$AUROC (95\% CI) \\
 \midrule
 \endhead
 \bottomrule
 \endlastfoot
-Constant score & 0.131 & 0.500 & --- & --- & --- \\
-NIH embeddings only & 0.234 & 0.659 & Constant score & 0.102 (0.028 to 0.261) & 0.159 (0.047 to 0.260) \\
-Projection only & 0.176 & 0.644 & --- & --- & --- \\
-Laboratories + ECG + projection & 0.234 & 0.662 & --- & --- & --- \\
-\quad + ImageNet embeddings & 0.211 & 0.653 & Laboratories + ECG + projection & $-0.023$ ($-0.123$ to 0.048) & $-0.009$ ($-0.115$ to 0.101) \\
-\quad + NIH embeddings & 0.230 & 0.672 & Laboratories + ECG + projection & $-0.004$ ($-0.128$ to 0.146) & 0.009 ($-0.097$ to 0.122) \\
+None (structured baseline) & 0.234 & 0.662 & --- & --- \\
+NIH DenseNet121 & 0.230 & 0.672 & $-0.004$ [$-0.121$, $+0.148$] & $+0.009$ [$-0.095$, $+0.120$] \\
+ImageNet DenseNet121 & 0.211 & 0.653 & $-0.023$ [$-0.120$, $+0.047$] & $-0.009$ [$-0.113$, $+0.098$] \\
+DeiT-Tiny & 0.264 & 0.702 & $+0.029$ [$-0.066$, $+0.133$] & $+0.040$ [$-0.063$, $+0.146$] \\
+Vim-Tiny & 0.254 & 0.713 & $+0.020$ [$-0.068$, $+0.101$] & $+0.051$ [$-0.046$, $+0.152$] \\
+NIH + DeiT & 0.275 & 0.697 & $+0.041$ [$-0.077$, $+0.163$] & $+0.035$ [$-0.072$, $+0.147$] \\
+NIH + Vim & 0.258 & 0.685 & $+0.024$ [$-0.084$, $+0.145$] & $+0.023$ [$-0.084$, $+0.135$] \\
+ImageNet + DeiT & 0.238 & 0.704 & $+0.004$ [$-0.101$, $+0.087$] & $+0.042$ [$-0.070$, $+0.157$] \\
+ImageNet + Vim & 0.240 & 0.705 & $+0.006$ [$-0.099$, $+0.092$] & $+0.043$ [$-0.070$, $+0.157$] \\
 \end{longtable}
-\par\noindent{\footnotesize All rows use the same 198 test admissions (26 events). AP indicates average precision; AUROC, area under the receiver operating characteristic curve; CI, confidence interval; ECG, electrocardiogram; NIH, National Institutes of Health. Differences are paired by patient (2000 bootstrap resamples). Selected C values: 0.01 (structured), 0.001 (with ImageNet embeddings), 0.001 (with NIH embeddings). Test Brier scores were 0.112 (structured), 0.114 (with ImageNet embeddings), and 0.113 (with NIH embeddings).\par}
+\noindent All rows use the same 198 test admissions (26 events). The structured baseline includes laboratories, ECG, and AP/PA projection. Differences compare each augmented model with that baseline, using 10,000 paired patient bootstrap draws.\par
 }
 
 \bigskip
 
 {\footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{longtable}{@{}p{3.6cm}p{2.7cm}p{2.7cm}p{3.1cm}p{3.1cm}@{}}
-\caption{Test Performance for Classification of Report-Derived Findings}\label{tab:probe}\\
-\toprule
-Finding (positive/negative images) & AP: projection / + NIH & AUROC: projection / + NIH & AP difference (95\% CI) & AUROC difference (95\% CI) \\
-\midrule
-\endfirsthead
-\caption[]{Test Performance for Classification of Report-Derived Findings (continued)}\\
-\toprule
-Finding (positive/negative images) & AP: projection / + NIH & AUROC: projection / + NIH & AP difference (95\% CI) & AUROC difference (95\% CI) \\
-\midrule
-\endhead
-\bottomrule
-\endlastfoot
-Edema (82/88) & 0.528 / 0.856 & 0.583 / 0.861 & 0.328 (0.255 to 0.407) & 0.278 (0.209 to 0.342) \\
-Pleural effusion (166/90) & 0.669 / 0.884 & 0.543 / 0.814 & 0.215 (0.162 to 0.267) & 0.271 (0.201 to 0.334) \\
-Pneumothorax (17/17; balanced sample) & 0.518 / 0.574 & 0.529 / 0.574 & 0.056 ($-0.080$ to 0.237) & 0.045 ($-0.161$ to 0.242) \\
-\end{longtable}
-\par\noindent{\footnotesize Samples differ by finding and are not the 198-admission prognosis test set. Differences compare projection plus NIH embeddings with projection alone on the same images for each finding. The pneumothorax sample was balanced within each split (17 positive and 17 negative test images); AP on this balanced sample does not estimate performance at natural prevalence. CI indicates confidence interval; NIH, National Institutes of Health.\par}
-}
-
-\bigskip
-
-{\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{longtable}{@{}p{4.2cm}p{2.4cm}p{2.4cm}p{3.0cm}p{3.0cm}@{}}
+\begin{longtable}{@{}*{1}{>{\raggedright\arraybackslash}p{4.2cm}}*{2}{>{\raggedright\arraybackslash}p{2.4cm}}*{2}{>{\raggedright\arraybackslash}p{3.0cm}}@{}}
 \caption{Sensitivity and Control Analyses for 48-Hour ICU Transfer or In-Hospital Death}\label{tab:sens}\\
 \toprule
 Comparison (baseline $\rightarrow$ augmented) & Validation AP / AUROC & Test AP / AUROC & Test AP difference (95\% CI) & Test AUROC difference (95\% CI) \\
@@ -281,7 +275,40 @@ Laboratories + projection $\rightarrow$ + NIH (shallow histogram gradient boosti
 \par\noindent{\footnotesize Each row compares the same model family before and after adding features. Differences are paired by patient (2000 bootstrap resamples) on the 198-admission test set. Shallow histogram gradient boosting trees: maximum depth 2, learning rate 0.05, minimum 30 observations per leaf, at most 63 bins; 50 iterations and L2 penalty of 1 were selected within training for both tree models. AP indicates average precision; AUROC, area under the receiver operating characteristic curve; CI, confidence interval; NIH, National Institutes of Health.\par}
 }
 
-% ---------------- eAppendix (provided by collaborator; do not edit) ----------------
+\clearpage
+\appendix
+\renewcommand{\thesection}{S\arabic{section}}
+\section{NIH Finding Scores Across Baseline Risk Strata}\label{sec:strata}
+
+The training-derived cutoffs for laboratories-plus-projection risk were 6.04\% and 9.67\%. Applying them to all 198 test admissions yielded 65, 67, and 66 admissions in the low, middle, and high strata, with 2, 12, and 12 observed events, respectively. The strata are defined by model predictions, not by observed outcomes.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Probe score, median [IQR] & Low ($n=65$) & Middle ($n=67$) & High ($n=66$) \\
+\midrule
+Pulmonary edema & 0.149 [0.068, 0.420] & 0.466 [0.171, 0.634] & 0.432 [0.209, 0.708] \\
+Pleural effusion & 0.393 [0.234, 0.614] & 0.567 [0.361, 0.725] & 0.593 [0.449, 0.767] \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\IfFileExists{outputs/ward-probes-by-risk.png}{%
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{outputs/ward-probes-by-risk.png}
+\caption{NIH probe scores by structured-model risk stratum on the ward test set. Unlike the main-text bootstrap violins, these violins show distributions of held-out finding scores. Dots are medians and vertical bars span the interquartile range. These descriptive distributions do not estimate prognostic gain within strata.}
+\end{figure}
+}{}
+
+\section{Exploratory Probes and Visualization Checks}\label{sec:visual}
+
+In the balanced pneumothorax pilot (17 positives and 17 negatives on test), adding NIH features to projection changed AP from 0.518 to 0.574 (paired difference, 0.056; 95\% CI, $-0.080$ to $+0.237$). The estimate was imprecise, and the sampled prevalence limits comparisons with the main findings.
+
+The four-encoder t-SNE comparison used the same 300 test radiographs with at least one explicit label; the two-dimensional projections were descriptive and did not rank encoders. For each finding, we also inspected gradient-weighted class activation maps (Grad-CAM) and occlusion sensitivity on three illustrative images using the NIH image probe. Standard Grad-CAM maps were zero for the selected edema examples and nearly uniform for the effusion examples. Occlusion replaced $48\times48$ pixel windows with their local means at 144 positions per image (stride 16). The maximum probe-logit drop per image ranged from 1.69 to 2.17 for edema and from 2.20 to 2.48 for effusion. These case examples characterize the probe's response to a specified perturbation; they do not validate lesion localization or explain predictions of deterioration.
+
+\clearpage
 \input{readmission-supplement.tex}
 
 \end{document}

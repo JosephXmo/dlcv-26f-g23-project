@@ -1,0 +1,177 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+% Self-contained CVPR-style layout (the conference style file is not required).
+\usepackage[letterpaper,textwidth=6.875in,textheight=8.875in,top=1in,columnsep=.3125in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,courier}
+\usepackage{microtype}
+\usepackage{amsmath,booktabs,graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-11pt plus -2pt minus -2pt}{5pt}{\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-8pt plus -2pt minus -1pt}{4pt}{\normalsize\bfseries}}
+\makeatother
+\setlength{\parindent}{1em}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\title{\bfseries From Chest Radiograph Findings to Ward Prognosis:\\ Decoding Does Not Guarantee Prognostic Gain}
+\author{Deep Learning for Computer Vision \enspace--\enspace Course Project}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent\textit{A frozen chest radiograph encoder can recover a finding documented in a report without improving a prediction about what happens next. We tested four frozen encoders with linear probes for report-derived pulmonary edema and pleural effusion, controlling for anteroposterior versus posteroanterior projection. Adding any encoder increased test average precision (AP) from 0.528 to 0.794--0.886 for edema and from 0.669 to 0.880--0.916 for effusion. In a separate ward experiment, we added only two finding scores from the National Institutes of Health (NIH) DenseNet121 encoder to a model using laboratories and projection. On 198 test admissions with 26 intensive care unit transfers or in-hospital deaths within 48 hours, AP changed from 0.244 to 0.239 (paired difference $-0.005$, 95\% confidence interval $[-0.075,+0.056]$). The four encoders thus recovered both explicit report labels beyond projection, but the ward experiment did not show a clear gain from adding the two NIH scores.}
+\end{abstract}
+
+\section{Introduction and Related Work}
+A ward patient may undergo a chest radiograph to evaluate a current problem. For a vision model, recognizing what is visible on that image and anticipating what happens to the patient over the next two days are different tasks. The second is also a comparison against information already available at imaging. A feature that helps distinguish effusion from no effusion could add little to a risk ranking that already incorporates laboratory measurements and how the image was acquired. Conversely, an image representation could carry prognostic information that two finding scores discard. Neither question can be answered with a stand-alone image classifier.
+
+We separate these questions in two retrospective experiments. First, a controlled benchmark asks whether frozen features improve decoding of two explicit report labels over anteroposterior (AP) versus posteroanterior (PA) projection alone. Second, a matched feature ablation asks whether two NIH finding scores improve 48-hour ward prognosis over laboratories and projection. We expect a gain in the first experiment if the embeddings carry information about each label beyond projection. We expect a gain in the second only if the two scores help rank risk beyond laboratories and projection under the fitted model. The second experiment tests this specific feature addition, not the relative prognostic performance of all four encoders.
+
+\textbf{Radiograph supervision and visual transfer.}
+MIMIC-CXR-JPG provides structured labels extracted from radiology reports \cite{mimicjpg}. They allow comparisons across representations against a common target, but agreement with an explicit report label is not an independent diagnostic assessment. Frozen probing makes the representation comparison inexpensive: all models expose features to the same type of prediction head rather than learning from the target labels end to end. DenseNet uses densely connected convolutional blocks \cite{densenet}; DeiT uses a vision transformer \cite{deit}; Vision Mamba uses a bidirectional visual state-space model \cite{vim}. We compare those families and two DenseNet checkpoints as complete pipelines. Clinical versus natural-image pretraining is not the only difference among the pipelines.
+
+\textbf{Acquisition and multimodal prediction.}
+Projection is available without running a vision backbone and is a useful baseline because acquisition can reflect the care setting or a patient's ability to stand. Evaluating against projection gives a more specific answer than evaluating against prevalence alone. Symile-MIMIC links radiographs, laboratory data, and electrocardiograms (ECGs) for multimodal learning \cite{symile}. Here it supplies the paired data and patient splits, not the objective or weights \cite{symilepaper}. Prior early warning work evaluates scores based on repeatedly collected clinical measurements \cite{edelson}, while prior emergency department imaging work studied deterioration in patients with COVID-19 \cite{shamout}. We instead index a selected ward cohort at radiograph acquisition and compare models on the same admissions. Differences in cohort, time of prediction, and available inputs prevent a direct comparison of performance across these studies.
+
+\section{Methodology}
+\subsection{Data, prediction time, and targets}
+We used the supplied frontal image selection and original patient-disjoint splits of Symile-MIMIC v1.0.0 \cite{symile}. The selected chest radiograph fell more than 24 and at most 72 hours after admission. Where the source data included retrieval candidates, only the matched image--admission pair was eligible; retrieval labels were not clinical outcomes. The unit in the finding benchmark was a deduplicated examination. Each finding used its own explicit positive and negative labels from MIMIC-CXR-JPG \cite{mimicjpg}; blank and uncertain labels were excluded, not recoded as negatives. Within each finding, the projection-only model and all four image pipelines used the same examples.
+
+The ward experiment instead used the admission as the unit and indexed prediction at acquisition of the selected AP or PA radiograph. MIMIC-IV v3.1 admission and transfer records supported verification of ward and intensive care unit (ICU) timing \cite{mimiciv}. We removed unmatched admissions, out-of-admission images, inconsistent death records or death by imaging, ICU entry at or before imaging, and records lacking a uniquely identifiable general ward at imaging. The outcome was first ICU transfer or in-hospital death strictly after imaging and through the earlier of 48 hours or discharge. Admissions without an observed event whose follow-up could not establish the endpoint were excluded rather than treated as negative. Table~\ref{tab:cohort} gives the resulting cohort; we did not require an explicit finding label for a ward admission to receive a score.
+
+\begin{table}[t]
+\centering\small
+\caption{Ward cohort within the original patient-disjoint splits. Event fractions use analyzed admissions as denominators.}
+\label{tab:cohort}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+& Train & Validation & Test \\
+\midrule
+Screened & 10,000 & 750 & 464 \\
+Eligible at imaging & 3,985 & 313 & 199 \\
+Analyzed & 3,950 & 310 & 198 \\
+Unique patients & 3,564 & 309 & 198 \\
+Events & 324 & 22 & 26 \\
+Event fraction & 8.2\% & 7.1\% & 13.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Image processing and frozen features}
+Each encoder used the supplied image tensor with a $224\times224$ center crop. Both DenseNet121 variants globally averaged the final convolutional map without an extra rectified linear activation, yielding 1,024 features. TorchVision's ImageNet weights used the normalized three-channel input \cite{torchvision}. For TorchXRayVision's NIH-specific checkpoint \cite{torchx}, we reversed the supplied channel normalization, verified that the channels represented the same grayscale image and mapped one channel from $[0,1]$ to $[-1024,1024]$. The NIH pipeline did not use combined weights trained on MIMIC-CXR. DeiT-Tiny used the 192-dimensional final class token with input rescaled to $[-1,1]$; Vim-Tiny used the 192-dimensional middle class token from the normalized three-channel input \cite{deit,vim}. No encoder was fine-tuned or used with its classification head.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../outputs/cxr-route1-violin.png}
+\caption{Two distinct tests of transfer. (A) Each frozen encoder improves average precision (AP) for both report labels relative to projection alone. Violin widths show bootstrap density of paired differences, not patient counts. (B) Adding two NIH finding scores to laboratories and projection shows no clear improvement for the 48-hour ward endpoint. Points and bars are observed differences and paired 95\% confidence intervals. Endpoints, samples, baselines, and horizontal scales differ across panels.}
+\label{fig:contrast}
+\end{figure*}
+
+\subsection{Finding probes and ward models}
+For each finding, let $v$ be the AP/PA indicator, $z$ the frozen embedding, and $y$ the explicit binary report label. We fitted L2-regularized logistic regressions predicting $y$, with $v$ as the baseline input and $[v,z]$ as the augmented input. This tests whether a linear probe can recover label information beyond a measured acquisition cue; it does not require the features to be invariant to projection.
+
+The ward baseline used $[\ell,v]$, where $\ell$ denotes laboratory values and their missingness indicators. The laboratory panel comprised 50 item--unit combinations selected on training data. We used the earliest eligible finite measurement for each combination in the 24 hours before or after admission. Measurement time had to be no later than recording time, and recording time had to be no later than imaging. Records without an admission identifier were eligible only when the patient matched and the measurement preceded admission within that window.
+
+The augmented ward model used $[\ell,v,s_{\mathrm{edema}},s_{\mathrm{effusion}}]$. These two scores came from separate L2-regularized logistic classifiers ($C=0.01$), each fitted from NIH embeddings alone on training admissions with an explicit label for that finding. Unlike the benchmark probes, these image classifiers did not receive projection. This keeps projection as an explicit baseline term in the outcome model. We generated training scores out of fold by patient, including within tuning folds, so a patient whose scores were used to fit or tune the ward model could not supply labels to the probes that generated those scores. Validation and test scores used image classifiers fitted on training patients only. The outcome model received continuous scores, never report labels. The primary comparison adds exactly two inputs; it does not test everything carried by the embedding.
+
+\subsection{Fitting, evaluation, and uncertainty}
+Preprocessing was fitted only on each fitting partition. Numeric features were standardized; missing laboratory values were mean-imputed with item-level missingness indicators. The benchmark probes and logistic outcome models selected $C$ from $\{10^{-4},10^{-3},10^{-2},10^{-1},1\}$ by mean AP in patient-grouped five-fold training cross-validation (seed 42). Final models were fitted on training data and the separate validation set was used for checks. The original test split had been evaluated previously; the comparisons are exploratory, not an independent confirmation.
+
+Average precision (AP) sums precision weighted by successive increments in recall. It is not the trapezoidal area under the precision--recall curve; a constant predictor has AP equal to the positive fraction \cite{saito}. We also report area under the receiver operating characteristic curve (AUROC) for the ward comparison. All primary differences compare two models on identical cases. To form 95\% percentile confidence intervals (CIs), we resampled patients with replacement 2,000 times, kept each sampled patient's rows together and used the same draw for both models. These intervals describe variation of paired test metrics for fixed fitted models; they do not quantify variability from refitting or tuning. The intervals are not multiplicity-adjusted, and differences use values before rounding.
+
+\section{Results and Discussion}
+\subsection{Four encoders decode both report labels}
+The edema test sample contained 82 positives and 88 negatives; the effusion test sample contained 166 positives and 90 negatives. Projection alone achieved 0.528 AP for edema and 0.669 for effusion. All four encoder pipelines improved on projection alone for both labels, and none of the eight paired intervals for these improvements included zero (Table~\ref{tab:matrix}; Fig.~\ref{fig:contrast}A). Gains ranged from 0.266 to 0.358 for edema and 0.212 to 0.247 for effusion. Different positive fractions and separately selected sets of explicit labels mean that raw AP is not a direct comparison of difficulty across findings.
+
+\begin{table}[t]
+\centering\small
+\caption{Finding-probe matrix. Each row includes AP/PA. Cells give test AP and paired differences from projection only, with 95\% CIs in brackets. Deltas are calculated before rounding.}
+\label{tab:matrix}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Frozen features & Edema & Effusion \\
+\midrule
+None & 0.528 & 0.669 \\
+NIH DenseNet121 & 0.856 & 0.883 \\
+ & $+$.328 [.255, .408] & $+$.215 [.161, .266] \\
+ImageNet DenseNet121 & 0.886 & 0.916 \\
+ & $+$.358 [.282, .435] & $+$.247 [.193, .304] \\
+DeiT-Tiny & 0.862 & 0.880 \\
+ & $+$.334 [.257, .413] & $+$.212 [.159, .264] \\
+Vim-Tiny & 0.794 & 0.881 \\
+ & $+$.266 [.181, .351] & $+$.212 [.162, .263] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+ImageNet DenseNet121 had the highest test AP point estimate for both findings. The intervals in the matrix are comparisons with projection alone, not paired comparisons between encoders. They support the conclusion that all four pipelines carry usable label information, not a reliable ordering of the pipelines or a conclusion about whether one source of pretraining is better. Projection controls for AP versus PA, not other acquisition or care-setting factors visible in a radiograph. The probes measure recovery of report labels, not localization or diagnostic accuracy against independent annotations.
+
+\subsection{Two finding scores show no clear ward gain}
+On 198 test admissions with 26 events (13.1\%), adding the two NIH scores changed AP from 0.244 to 0.239, a paired difference of $-0.005$ (95\% CI $[-0.075,+0.056]$; Fig.~\ref{fig:contrast}B). AUROC moved from 0.679 to 0.678, a paired difference of $-0.001$ (95\% CI $[-0.074,+0.074]$). Validation AP moved in the opposite direction, from 0.131 to 0.141. The test point estimates are near zero, but the test intervals are compatible with both gains and losses. This is neither evidence of equivalence nor evidence that adding the scores is harmful.
+
+To describe how the scores varied with baseline risk, we split the risk predictions into thirds using cutoffs estimated on the training admissions (6.04\% and 9.67\%). Applied unchanged to test, these cutoffs assigned 65, 67, and 66 admissions to the low, middle, and high strata (Fig.~\ref{fig:strata}). The median edema scores were 0.149, 0.466, and 0.432; the median effusion scores were 0.393, 0.567, and 0.593. Both scores were lower at the median in the low stratum than in either of the other strata, but their interquartile ranges overlapped across all three. The strata are defined by predictions, not by realized outcomes. This description shows how the two models' outputs vary together. It cannot establish redundancy, explain the near-zero AP difference, or identify a patient subgroup for which the scores would improve decisions.
+
+\medskip
+\noindent\begin{minipage}{\columnwidth}
+\centering
+\includegraphics[width=\linewidth]{../outputs/ward-probes-by-risk.png}
+\captionsetup{hypcap=false}
+\captionof{figure}{Held-out NIH probe scores by baseline-predicted risk. Points are medians; bars are interquartile ranges. The overlapping distributions are descriptive, not a test of incremental value.}
+\label{fig:strata}
+\end{minipage}
+
+\newpage
+\subsection{What the full-embedding controls test}
+The full-embedding checks address whether the conclusion changes if the outcome model receives more than two scores. These were exploratory, not part of the two-score ablation. NIH features alone achieved AP of 0.234 compared with 0.131 for a constant predictor. But adding NIH features to projection alone gave a less decisive AP difference ($+0.058$, 95\% CI $[-0.009,+0.215]$). A comparison with prevalence tests whether a representation can rank cases at all, not whether it can improve on an available predictor.
+
+A separate fusion analysis used laboratories, ECG, and projection as a common baseline. It added each of the four frozen embeddings or one of four two-encoder concatenations. ECG inputs were seven waveform summary statistics per lead, with a modality missingness indicator; the MIMIC-IV-ECG inventory supported record and time matching \cite{mimicecg}. The largest AP point estimate was 0.275 for NIH plus DeiT-Tiny versus 0.234 for the baseline, a difference of $+0.041$ (95\% CI $[-0.077,+0.163]$). Every fusion interval for AP or AUROC crossed zero (10,000 paired draws). For a separate shallow gradient-boosting comparison, adding full NIH features to laboratories and projection yielded an AP difference of $+0.095$ (95\% CI $[-0.057,+0.255]$). These controls differ in input dimension, comparator, or model family. Their imprecise estimates do not rule out a useful prognostic signal elsewhere in the embeddings.
+
+\input{additional-data.tex}
+
+\clearpage
+\subsection{Why the two results can coexist}
+The finding probes ask whether image features can recover what the report says about the current examination. The ward model must rank future events after taking existing information into account. The two scores could be correlated with risk already captured by laboratories and projection. They could also omit relevant severity, other findings, or temporal changes. Differences between report-label supervision and the transfer-or-death endpoint provide another reason not to expect a gain. The experiments do not distinguish these explanations. What they do show is that clear gains against a projection control for a contemporaneous label did not translate into a clear gain for the tested feature addition to the ward baseline.
+
+\section{Limitations and Next Steps}
+\textbf{Population and timing.} The selected images are not a census of ward radiographs. The admission window, eligibility filters, and requirement for ascertainable outcomes define the population to which the estimates apply. The endpoint combines first ICU transfer with in-hospital death and does not distinguish planned transfers from unplanned deterioration. Follow-up for this endpoint ends at discharge. Pre-index laboratory eligibility prevents using results recorded after imaging, but the values are admission-centered and may not describe physiology immediately before imaging. ECG was time-matched for only 51 of 198 test admissions. Contemporaneous ward vital signs, oxygen use, and mental status were insufficient for a faithful bedside early warning comparator. Neither the laboratory baseline nor its ECG sensitivity analysis substitutes for that comparison.
+
+\textbf{Measurement and feature scope.} Report labels are weak supervision. Explicit-label selection can change the difficulty and prevalence of the finding benchmark, especially if ambiguous examinations tend to be labeled uncertain or left blank. Linear probes show that the information is accessible under the fitted heads, not where the information is located in the image or whether it depends on pathology rather than correlated features. The ward scores were not validated as calibrated finding probabilities. The downstream risk model used a single encoder and two findings for the main comparison, and the tested full-embedding models used specific fusion rules. The results do not apply to all possible image and clinical models.
+
+\newpage
+\noindent\textbf{Inference and further evaluation.} The ward test split was reused and contained only 26 events. The paired intervals quantify sampling uncertainty but cannot undo prior use of the split or establish benefit on another site, calibration, or clinical utility. A follow-up should specify the clinically meaningful AP gain and the comparators before testing on a fresh cohort sized for that gain. It should pair radiographs with contemporaneous physiologic measurements and separate planned transfers if the records support adjudication. A dataset with independent finding and spatial annotations would address whether probes detect and localize the findings rather than just recover report labels. These would answer different questions from an external ward prognosis evaluation, which requires suitable admission timing, baseline inputs, and outcome labels.
+
+\subsection{Code and reproducibility}
+The repository includes a from-cache evaluator for both primary comparisons in \texttt{course/reproduce.py}. Its \texttt{smoke} mode exercises the fitting and paired evaluation logic on synthetic arrays without downloading data or producing study estimates. From the project root, run \texttt{python -B course/reproduce.py smoke} with NumPy and scikit-learn installed. The \texttt{benchmark} and \texttt{ward} modes require locally prepared, authorized archives with aligned features, targets, and original splits. They exercise grouped fitting and report aggregate results, rather than rebuilding the data or extracting features. Exact reproduction requires the original eligible rows, their alignment, and frozen feature caches. Raw patient data and caches are not included in the report.
+
+\section{Conclusion}
+Four frozen encoders improved linear decoding of explicit report-derived edema and effusion beyond AP/PA projection. In a separate matched ward comparison, adding two NIH-derived scores to laboratories and projection did not show a clear improvement for ICU transfer or in-hospital death within 48 hours. Testing both questions with explicit baselines prevents a successful finding probe from being mistaken for evidence of added prognostic value.
+
+\section*{Individual Contributions}
+\InputIfFileExists{team.tex}{}{\textbf{Pending team information:} Verified individual contributions have not yet been supplied.}
+
+\clearpage
+\begin{thebibliography}{12}
+\small\raggedright
+\bibitem{edelson} D. P. Edelson, M. M. Churpek, K. A. Carey, et al. Early warning scores with and without artificial intelligence. \emph{JAMA Network Open}, 7(10):e2438986, 2024.
+\bibitem{shamout} F. E. Shamout, Y. Shen, N. Wu, et al. An artificial intelligence system for predicting the deterioration of COVID-19 patients in the emergency department. \emph{npj Digital Medicine}, 4:80, 2021.
+\bibitem{symile} A. Saporta, A. M. Puli, M. Goldstein, and R. Ranganath. Symile-MIMIC: a multimodal clinical dataset of chest X-rays, electrocardiograms, and blood labs from MIMIC-IV. PhysioNet, v1.0.0, 2025. \href{https://doi.org/10.13026/3vvj-s428}{doi:10.13026/3vvj-s428}.
+\bibitem{mimiciv} A. Johnson, L. Bulgarelli, T. Pollard, et al. MIMIC-IV. PhysioNet, v3.1, 2024. \href{https://doi.org/10.13026/kpb9-mt58}{doi:10.13026/kpb9-mt58}.
+\bibitem{mimicecg} B. Gow, T. Pollard, L. A. Nathanson, et al. MIMIC-IV-ECG: diagnostic electrocardiogram matched subset. PhysioNet, v1.0, 2023. \href{https://doi.org/10.13026/4nqg-sb35}{doi:10.13026/4nqg-sb35}.
+\bibitem{densenet} G. Huang, Z. Liu, L. van der Maaten, and K.
+ Q. Weinberger. Densely connected convolutional networks. In \emph{CVPR}, 2017.
+\newpage
+\bibitem{torchvision} TorchVision. \href{https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.densenet121.html}{DenseNet121 model documentation}. \texttt{IMAGENET1K\_V1} weights.
+\bibitem{torchx} TorchXRayVision. \href{https://github.com/mlmed/torchxrayvision/blob/master/torchxrayvision/models.py}{DenseNet121 model definitions}. \texttt{densenet121-res224-nih} weights.
+\bibitem{mimicjpg} A. Johnson, M. Lungren, Y. Peng, et al. MIMIC-CXR-JPG: chest radiographs with structured labels. PhysioNet, v2.0.0, 2019. \href{https://doi.org/10.13026/8360-t248}{doi:10.13026/8360-t248}.
+\bibitem{saito} T. Saito and M. Rehmsmeier. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. \emph{PLOS ONE}, 10(3):e0118432, 2015.
+\bibitem{deit} H. Touvron, M. Cord, M. Douze, F. Massa, A. Sablayrolles, and H. J\'egou. Training data-efficient image transformers \& distillation through attention. In \emph{ICML}, 2021.
+\bibitem{vim} L. Zhu, B. Liao, Q. Zhang, X. Wang, W. Liu, and X. Wang. Vision Mamba: efficient visual representation learning with bidirectional state space model. In \emph{ICML}, 2024.
+\bibitem{symilepaper} A. Saporta, A. M. Puli, M. Goldstein, and R. Ranganath. Contrasting with Symile: simple model-agnostic representation learning for unlimited modalities. In \emph{NeurIPS}, 2024. \href{https://arxiv.org/abs/2411.01053}{arXiv:2411.01053}.
+\bibitem{indiana} D. Demner-Fushman, M. D. Kohli, M. B. Rosenman, et al. Preparing a collection of radiology examinations for distribution and retrieval. \emph{JAMIA}, 23(2):304--310, 2016. \href{https://doi.org/10.1093/jamia/ocv080}{doi:10.1093/jamia/ocv080}.
+\bibitem{indianasubset} Z. Xue, F. Yang, S. Rajaraman, G. Zamzmi, and S. Antani. Cross dataset analysis of domain shift in CXR lung region detection. \emph{Diagnostics}, 13(6):1068, 2023. \href{https://doi.org/10.3390/diagnostics13061068}{doi:10.3390/diagnostics13061068}.
+\end{thebibliography}
+\end{document}

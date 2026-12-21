@@ -1,0 +1,74 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[letterpaper,textwidth=7in,textheight=9.12in,top=.9in,columnsep=.33in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,courier,microtype}
+\usepackage{amsmath,amssymb,booktabs,graphicx,tabularx,array,multirow,makecell}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{placeins,xcolor,enumitem}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{outputs/}{outputs/extended-report/}}
+\setlist{nosep,leftmargin=*}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\title{\bfseries From Chest Radiograph Findings to Ward Prognosis:\\ A Four-Encoder Benchmark and a 48-Hour Incremental-Value Study}
+\author{Group 23 \enspace\textbar\enspace Deep Learning for Computer Vision}
+\date{}
+\newif\ifprivateexamples
+\ifdefined\CXRPrivateExamples\privateexamplestrue\fi
+\newif\ifschoolcases
+\ifdefined\CXRSchoolFigures\schoolcasestrue\fi
+\newcommand{\extpipeline}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{paper-figures/pipeline.png}
+\caption{Two analysis tracks and their controls. The finding benchmark asks whether frozen image features add information about explicit report labels beyond projection. The ward experiment starts from an eligible radiograph on a general ward and asks whether adding two NIH finding scores helps rank future 48-hour events beyond laboratories and projection. The eligibility counts refer to ward admissions, not the finding benchmark.}
+\label{fig:ext-pipeline}
+\end{figure*}}
+\newcommand{\extframework}{%
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{paper-figures/framework.png}
+\caption{Model framework. The four frozen encoders use a common $224\times224$ crop with encoder-specific input normalization and readouts. The finding benchmark uses projection with or without an embedding. The primary ward comparison instead uses two fold-local NIH image-only finding probes, feeding out-of-fold training scores into the laboratories-plus-projection model. The original classifier heads are not used in either task.}
+\label{fig:ext-framework}
+\end{figure*}}
+\newcommand{\extmain}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{paper-figures/primary-violins.png}
+\caption{Primary paired analyses. (A) For each finding, the added features are a complete frozen embedding, and the comparator is projection (AP/PA) alone. Violin widths represent densities of paired bootstrap differences, not patient counts. (B) For 48-hour ward risk, the added features are only two NIH finding scores, and the comparator is laboratories plus projection. Points are observed differences; bars are paired 95\% confidence intervals. The samples, targets, and horizontal scales differ between panels.}
+\label{fig:ext-main}
+\end{figure*}}
+\newcommand{\extstrata}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.9\textwidth]{paper-figures/ward-probes-by-risk.png}
+\caption{Distribution of NIH finding scores by baseline-predicted risk on the same 198 ward test admissions. Training-derived thresholds are applied without re-estimation. Each violin shows a smoothed distribution of held-out scores; dots and bars show the median and interquartile range. This is neither a split by realized outcomes nor a test of incremental value or effect modification.}
+\label{fig:ext-strata}
+\end{figure*}}
+\newcommand{\extfusion}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{paper-figures/fusion-violins.png}
+\caption{Exploratory full-embedding fusion: paired changes in average precision and AUROC over laboratories, ECG, and projection on the same ward test admissions. Violin widths represent densities of 10,000 paired patient-bootstrap differences, not patient counts. Points are observed effects, and bars are paired 95\% percentile intervals. These are not the two-score comparison and are not simultaneous confidence intervals.}
+\label{fig:ext-fusion}
+\end{figure*}}
+\begin{document}
+\maketitle
+\ifprivateexamples\begin{center}\small\color{red!60!black}\textbf{Local review only: controlled-access example images. Do not distribute.}\end{center}\fi
+\ifschoolcases\begin{center}\small\textbf{Course submission edition: contains controlled-access case illustrations.}\end{center}\fi
+\begin{abstract}
+What an image encoder can recover from a chest radiograph is distinct from what its outputs add to a prediction made with clinical data. We first benchmarked frozen NIH DenseNet121, ImageNet DenseNet121, DeiT-Tiny, and Vision Mamba-Tiny for linear decoding of two explicit report labels, pulmonary edema and pleural effusion, using anteroposterior versus posteroanterior projection as a common control. All four pipelines improved test average precision over projection alone for both labels, from 0.528 to 0.794--0.886 for edema and from 0.669 to 0.880--0.916 for effusion. In a separate retrospective analysis indexed at radiograph acquisition on a general ward, we trained two image-only NIH finding probes and generated their training scores with patient-level cross-fitting nested within tuning. We then added these scores to a laboratory-plus-projection model for first intensive care transfer or in-hospital death within 48 hours. On 198 test admissions with 26 events, average precision went from 0.244 to 0.239 (paired difference $-0.005$, 95\% interval $[-0.075,+0.056]$), and AUROC went from 0.679 to 0.678 ($-0.001$, $[-0.074,+0.074]$). Exploratory full-embedding fusion did not resolve the uncertainty. We distinguish these paired performance results from descriptive score-distribution and image-sensitivity visualizations, and separately process 55 public Indiana radiographs without treating them as clinical validation. The experiments establish accessibility of the report signals under frozen probing, but do not establish a prognostic gain from the two-score addition or equivalence between the ward models.
+\end{abstract}
+\input{course/extended-intro.tex}
+\input{course/extended-methods.tex}
+\input{course/extended-results.tex}
+\input{course/extended-qualitative.tex}
+\input{course/extended-discussion.tex}
+\clearpage
+\begin{thebibliography}{99}
+\small\raggedright
+\input{course/extended-refs.tex}
+\input{course/extended-refs-intro.tex}
+\end{thebibliography}
+\ifprivateexamples\extprivateappendix\fi
+\end{document}

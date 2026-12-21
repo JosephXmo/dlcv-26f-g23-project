@@ -1,0 +1,133 @@
+\section{Qualitative Diagnostics and Failure Modes}
+\label{sec:ext-qual}
+
+These diagnostics ask what a finding classifier or probe responds to, not whether the ward model made a correct risk assessment. An attribution map shows sensitivity under a particular gradient or perturbation rule. It cannot by itself identify a lesion, distinguish clinical from acquisition cues, or explain a patient's subsequent ward outcome.
+
+\subsection{Public examples: gradients versus patch replacement}
+
+Figure~\ref{fig:ext-public-attribution} compares the released NIH DenseNet121 classification head~\cite{torchx} and our corresponding fitted finding probe on the same two openly licensed teaching radiographs: edema in A and effusion in B, selected from their source descriptions before running attribution. We used the projection-plus-NIH benchmark probes, refit on the original training embeddings with the selected regularization and checked against the archived validation and test AP and AUROC. These are not the 48-hour ward-risk heads. Both heads saw the same grayscale input, fitted to a $224\times224$ frame without changing aspect ratio, zero-padded before intensity scaling, and scaled to $[-1024,1024]$. The released head pools after ReLU; our probes pool the same backbone's features before ReLU, as in the benchmark. The intercept, training centering and unchanged AP/PA term cancel in image gradients and score differences, so no public-image projection was imputed.
+
+Standard Grad-CAM~\cite{exlitgradcam} averages the target logit's gradients across the final $7\times7$ feature grid, weights the feature channels by those averages, and retains the positive part of the sum. The display uses bilinear interpolation without per-image rescaling. For occlusion, each of 144 windows ($48\times48$, stride 16) is replaced by its own mean intensity. Each displayed pixel averages the signed logit drops of all windows covering it. The two findings share a scale within each head and method; scales are separate across heads because their logits are not calibrated to each other. The figure was prepared following visualization guidance from Kassis et al.~\cite{scientificskills}. Neither map has been compared against independently annotated lesion boundaries.
+
+For edema, the released head produced a faint Grad-CAM and our probe produced an exactly zero map, yet the largest single-window drops were $5.03$ and $2.16$, respectively. The strongest probe window was 32 input pixels lower than the strongest released-head window, in the same image column. For effusion, the released head produced a localized response while the uncentered probe Grad-CAM was nearly uniform. Both heads had the same maximum-drop window, with drops of $5.78$ and $1.58$, but ranked the 144 occlusions differently overall (Spearman $\rho=0.166$, versus $0.545$ for edema). These correlations describe two individual images, not independent observations across windows. A blank or uniform Grad-CAM need not mean that patch replacement leaves the score unchanged. Neither the raw score magnitudes nor the maps establish that one head is more accurate or localizes the finding better.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{paper-figures/public-probe-comparison.png}
+\caption{Two licensed radiographs with standard Grad-CAM and signed occlusion for the released NIH head and the fitted Group 23 finding probe. Colour scales are shared across the two images within each column, not across heads. Red means patch replacement lowered the logit; blue means it raised the logit. Overlays are mapped back onto the unpadded field of view. Original images: (A) \href{https://commons.wikimedia.org/wiki/File:Pulmonary_oedema.jpg}{Frank Gaillard / Radiopaedia}, \href{https://creativecommons.org/licenses/by-sa/3.0/}{CC BY-SA 3.0}; (B) \href{https://commons.wikimedia.org/wiki/File:Effusion.png}{James Heilman, MD}, \href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0}. Changes are resizing for display and the attribution overlays. This figure is shared under \href{https://creativecommons.org/licenses/by-sa/4.0/}{CC BY-SA 4.0}.}
+\label{fig:ext-public-attribution}
+\end{figure*}
+
+\subsection{Spatial representation and masking scale}
+
+To see where spatial detail is lost, we extracted intermediate activations of the frozen NIH DenseNet on the same two inputs (Figure~\ref{fig:ext-feature-stages}). The feature grid reduces from $56\times56$ after the first dense block to $7\times7$ at the input to global pooling. At each stage we center every channel across spatial positions and show the root-mean-square activation across channels. This is an unsigned summary of spatial variation, not a class explanation. It includes responses to lung anatomy as well as image borders and acquisition features. Enlarging a feature map to image size does not restore the detail removed by downsampling.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{paper-figures/cv-feature-stages.png}
+\caption{Feature grids from four stages of the frozen NIH DenseNet121 on the two public radiographs in Figure~\ref{fig:ext-public-attribution}. The magnitude display uses nearest-neighbor expansion and a shared scale for both images within each stage, not across stages. It is independent of the finding classifier weights; a bright cell is not evidence of a lesion. Source credits and reuse terms are printed in each public plate and detailed in Figure~\ref{fig:ext-public-attribution}.}
+\label{fig:ext-feature-stages}
+\end{figure*}
+
+We then asked whether a blank or nearly uniform Grad-CAM masked spatial differences in our linear probes. If $F_{uv}$ denotes a vector from the final feature grid and $w$ the effective probe weights after undoing the feature scaling, $(w^\top F_{uv}-\overline{w^\top F})/49$ is the cell's signed contribution relative to that image's spatial mean. These relative contributions sum to zero. The signed display is not standard Grad-CAM and does not show an absolute contribution to the logit or validate a lesion boundary.
+
+On the same two probes we rescanned local-mean masks of 32, 48, and 64 pixels, keeping stride at 16 pixels: 169, 144, and 121 windows, respectively (Figure~\ref{fig:ext-mask-scale}). The 48-pixel results reproduced the previous public comparison. The largest drop for the edema example changed from 1.29 to 2.16 to 2.49. For the effusion example it was 1.59, 1.58, and 1.82; the strongest 64-pixel window was centered 40 pixels farther toward image left than the strongest 48-pixel window. Window area and the set of tested positions change together, so these examples do not rank mask sizes or show that the largest window identifies the most meaningful region.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{paper-figures/cv-spatial-diagnostics.png}
+\caption{Spatial response of the two fitted finding probes on the same licensed examples as Figure~\ref{fig:ext-public-attribution}. The $7\times7$ signed map is centered within each image and kept on its native grid. Occlusion maps average signed score drops over windows covering a pixel; the black-and-white outline marks the strongest single tested window, not a lesion annotation. All occlusion panels use the same signed display limits. Red indicates a higher relative contribution or a drop in the score on masking, depending on the column.}
+\label{fig:ext-mask-scale}
+\end{figure*}
+
+\subsection{Matched occlusion across four frozen encoders}
+
+Figure~\ref{fig:ext-encoder-occ} holds the two public radiographs and the intervention fixed and varies the full encoder--probe pipeline. For the three added encoders, we refit the benchmark probes using their selected regularization and original training split and verified their archived validation and test AP and AUROC. The NIH column retains the previously verified benchmark probes. Each of the same 144 windows ($48\times48$, stride 16) was replaced by its own grayscale mean on the common $224\times224$ fitted-and-padded input, before applying each encoder's input normalization. For the non-NIH encoders the grayscale image was replicated across three channels. We scored the target finding with each encoder's benchmark readout and linear head. Unchanged projection and intercept terms cancel in the logit differences. The NIH response reproduced the previous scan in Figure~\ref{fig:ext-public-attribution}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{paper-figures/cv-encoder-occlusion.png}
+\caption{Matched local-mean occlusion on the two openly licensed teaching radiographs from Figure~\ref{fig:ext-public-attribution}, using the four fitted finding probes. Map values average signed logit drops over the windows covering each pixel. Each map is divided by its own maximum absolute displayed value: red means masking reduced the score, blue means it increased it. Colour intensity compares positions within a panel, not effect magnitudes across models. Outlines mark the maximum-drop tested windows, not lesion boundaries. Image sources, alterations and licenses are given in the plate and in Figure~\ref{fig:ext-public-attribution}.}
+\label{fig:ext-encoder-occ}
+\end{figure*}
+
+No two pipelines shared their strongest window on either image. On the edema example, the two DenseNet peaks were at the same height but 80 input pixels apart horizontally, despite the shared architecture. These examples demonstrate sensitivity to pipeline choice, not that one encoder attends to a more relevant anatomical region. The pipelines differ in the checkpoint, preprocessing, readout, or fitted probe; the comparison does not isolate any one of these choices. The two examples are not a localization test and do not establish how often these differences occur across examinations.
+
+\subsection{Embedding views are not a ranking of encoders}
+
+The archived t-SNE comparison projects the frozen embeddings of the same 300 held-out radiographs, each with at least one explicit report label. The cases are coloured separately for edema and effusion; an unobserved or uncertain label is not an explicit negative. A common roster removes one source of misleading differences between plots, but t-SNE fits a separate nonlinear two-dimensional view of each representation. Axes, relative group sizes, global distances, and rotation have no common physical meaning. The evidence for linear accessibility is the held-out AP comparison, not the appearance of a cluster. In particular, overlapping colours in a two-dimensional projection do not contradict an improvement in AP from a linear head in the original feature space. Exact t-SNE settings and the rule used to select the 300 cases are not documented in the public reproduction script, so the archived displays are illustrative and not a test of stability across projections.
+
+\subsection{What the standard attribution did not show}
+
+We inspected the NIH image probe for three illustrative radiographs per finding. Standard Grad-CAM was zero for the selected edema examples and nearly uniform for the effusion examples. Those results did not support a preferred region of response. The separately labelled centered variant for edema was a visualization of relative activation, not a successful standard Grad-CAM or an independently validated alternative. The standard failure is retained in the record rather than suppressed by choosing a different display scale. Because the examples were illustrative and no reference lesion masks were used, we do not report a detection or localization rate, or infer that the same map behaviour holds across the cohort.
+
+This failure matters for interpretation even when the probe ranks report labels well. A frozen feature extractor can make a global score accessible without making a gradient map spatially informative. The pooled final convolutional representation and a linear head describe one aggregation of image features; a gradient-based map summarizes a particular layer and response rule. A zero result under that rule neither proves that the pixels are irrelevant nor supplies evidence that the model used the abnormalities that a reader sees. An interpretation that depends on a visually plausible map would require transparent layer selection and map normalization, checks against model and input perturbations, and independent location annotations. Those checks were not part of this pilot.
+
+\subsection{Patch replacement changed scores, but did not localize findings}
+
+On the same illustrative cases we scanned $48\times48$ pixel windows with a stride of 16 pixels, replacing each window by its local mean and rescoring the modified image. There were 144 evaluated positions per case. For a patch $j$ and score logit $s$, the displayed quantity was the drop $s(x)-s(x_{\mathrm{occlude},j})$; a larger positive number indicates that this particular image modification reduced the probe's raw score more. It is not a probability change and should not be compared directly with a change in AP. The ranges of maximum drops in Table~\ref{tab:ext-qual} summarize six examples only. Each maximum is selected from the scan, not calculated at a prespecified lesion center.
+
+\begin{table}[t]
+\centering\small
+\caption{Aggregate observations from six illustrative NIH probe cases. The final column is the range across three per-image maxima, not a confidence interval.}
+\label{tab:ext-qual}
+\begin{tabular}{@{}lc>{\raggedright\arraybackslash}p{.29\columnwidth}r@{}}
+\toprule
+Finding & $n$ & Standard Grad-CAM & Max drop range \\
+\midrule
+Edema & 3 & All zero & 1.69--2.17 \\
+Effusion & 3 & Near uniform & 2.20--2.48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Patch replacement removes texture and can introduce an unrealistic boundary even when the replacement intensity is local. Both can alter features unrelated to a lesion. Overlapping windows are correlated and coarse relative to anatomical boundaries, and the maxima may move under other window widths or replacements. Thus the conservative observation is that, in these six examples, some tested patch modifications reduced the finding probe logits. No spatial labels, prospective image reading, or evaluation of the ward-risk head was available here. It would be incorrect to claim that occlusion established where the disease was, that one finding was more spatially localizable than the other, or that a highlighted region was prognostic.
+
+\ifschoolcases
+\subsection{Matched held-out MIMIC cases}
+
+Figures~\ref{fig:school-edema} and~\ref{fig:school-effusion} put the same held-out crops, their standard Grad-CAM, and their occlusion maps in aligned rows for the two findings. The column labels refer to the report label and the probe's score rank: two report-positive examples and one high-scoring report-negative example per finding. Cases were selected before inspecting the heatmaps. A report-negative label is not independent image adjudication. The input row shows the unperturbed $224\times224$ model crops, not the uncropped clinical acquisitions. Unlike Figure~\ref{fig:ext-public-attribution}, these are controlled-access MIMIC examples, and their occlusion maps display signed scores at tested window centers rather than averages over overlapping windows.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.86\textwidth]{\CXRSchoolFigures/mimic-edema.png}
+\caption{Pulmonary edema: the same three held-out MIMIC crops across the three rows. Standard Grad-CAM has no positive response in any of these examples. Occlusion still reduced the probe logit, with per-case maximum drops from 1.69 to 2.17. Each colored tile represents one tested window center; orange means the logit fell and blue means it rose. These are model responses, not lesion boundaries.}
+\label{fig:school-edema}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.86\textwidth]{\CXRSchoolFigures/mimic-pleural-effusion.png}
+\caption{Pleural effusion: three additional held-out MIMIC crops and their matched attribution maps. Standard Grad-CAM was nearly uniform for these examples. Maximum occlusion drops ranged from 2.20 to 2.48 logit units. Occlusion uses the same signed scale as the edema figure.}
+\label{fig:school-effusion}
+\end{figure*}
+\FloatBarrier
+\else
+\paragraph{What remains shareable.} The main report retains cohort-level summaries, aggregate effect and distribution plots, and these method-bound observations. The two licensed public examples appear in both builds. MIMIC row-level t-SNE points, case images, and overlays are kept in the separate local review build because the \href{https://physionet.org/content/symile-mimic/view-dua/1.0.0/}{PhysioNet data use agreement} restricts sharing access to the underlying data. Aggregate MIMIC results can be reported without reproducing case-level images. The public comparison uses no MIMIC image as an inference input and does not distribute the fitted coefficients. The risk-strata violin plot is an aggregate analysis, not a substitute for the private case panels and not a diagnostic figure.
+\FloatBarrier
+\fi
+
+\newcommand{\extprivateappendix}{%
+\clearpage
+\onecolumn
+\section*{Controlled-access local appendix: qualitative images}
+\noindent\textbf{Do not distribute.} Patient-level embedding points and radiograph-derived displays reproduced for local review. These plots explain the finding probes only. They are excluded from the ordinary report build and the course upload package.
+\begin{center}
+\includegraphics[width=.95\textwidth,height=.70\textheight,keepaspectratio]{probe-embedding-tsne.pdf}
+\end{center}
+\noindent\textbf{Local panel A.} Same 300 held-out examinations across four frozen pipelines. Two-dimensional, descriptive views; the apparent separation of colours does not rank the encoders.
+\newpage
+\section*{Local panel B: edema probe --- attribution and occlusion}
+\begin{center}
+\includegraphics[width=.489\textwidth,height=.74\textheight,keepaspectratio]{gradcam-edema.png}\hfill
+\includegraphics[width=.489\textwidth,height=.74\textheight,keepaspectratio]{occlusion-edema.png}
+\end{center}
+\noindent\textbf{Left:} Grad-CAM display for three edema examples; standard maps were zero, and the centered visualization is distinct from the standard method. \textbf{Right:} Occlusion on the same cases. These are not lesion annotations.
+\newpage
+\section*{Local panel C: pleural effusion probe --- attribution and occlusion}
+\begin{center}
+\includegraphics[width=.489\textwidth,height=.74\textheight,keepaspectratio]{gradcam-pleural-effusion.png}\hfill
+\includegraphics[width=.489\textwidth,height=.74\textheight,keepaspectratio]{occlusion-pleural-effusion.png}
+\end{center}
+\noindent\textbf{Left:} Standard maps were near uniform for the illustrated effusion cases. \textbf{Right:} Occlusion on the same cases. Score drops are responses to patch replacements, not lesion masks or ward-risk attribution.
+}
