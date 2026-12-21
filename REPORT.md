@@ -232,6 +232,16 @@ flowchart TD
 
 L2 逻辑回归按验证 AP 选得 `C=0.01`。验证集 AP 为 0.1082、AUROC 为 0.6902、Brier 为 0.0401。测试集 AP 为 0.110、AUROC 为 0.679、Brier 为 0.0410；AP 约为测试集阳性率的 2.5 倍。结果不代表起点没有可用检验的人群，也未评估 ECG 的增量价值。
 
+## 附录 C. 新增阳性结果：胸片冻结表征识别 LVEF 降低（探索性）
+
+详见单独报告 [LVEF-FINDINGS.md](LVEF-FINDINGS.md)，代码与聚合结果见 [lvef/](lvef/README.md)，英文稿见 manuscript.tex 的对应 Results 小节与新表 tab:lvef。
+
+- 数据：MIMIC-IV-Echo 1.0.1 结构化测量中的 "Left Ventricle - Ejection Fraction" 数值，匹配同患者同次住院、距 CXR 最近的记录（中位 −1.5 h）。Symile 官方拆分匹配后 train 4,434 / val 335 / test 190（LVEF<=40% 阳性 1,089 / 70 / 47）。
+- 协议：与 2.5 节探针相同的 L2 逻辑回归流程；基线仅 AP/PA 投照位，比较臂为投照位＋四个冻结编码器（NIH/ImageNet DenseNet121、DeiT-Tiny、Vim-Tiny）；train 五折患者分组 CV 选 C、val 检查、test 单次评估、2,000 次患者配对 bootstrap。
+- 测试结果（190 人 / 47 阳性）：仅投照位 AP 0.264 / AUROC 0.542；＋NIH 0.375 / 0.707（ΔAP +0.111 [+0.066,+0.188]，ΔAUROC +0.165 [+0.104,+0.226]）；＋ImageNet 0.389 / 0.670；＋DeiT 0.351 / 0.622；＋Vim 0.357 / 0.623；四编码器 Δ 区间均不含 0，验证方向一致。
+- 敏感性 LVEF<=50%（69 阳性）：ImageNet 与 Vim 的 ΔAP 仍为正（+0.087、+0.068），NIH 与 DeiT 区间含 0。
+- 边界：单中心、回顾式、事后新增分析；超声按临床开单（仅 190/464 测试住院有标签）；超声与胸片同期（非前瞻）；对照仅投照位（同时有检验、ECG 与 LVEF 的测试例仅 66，无法稳健比较完整结构化基线）；测试影像曾用于其他终点但 LVEF 标签未用过。
+
 ## 参考文献
 
 1. Saporta A, Puli AM, Goldstein M, Ranganath R. *Symile-MIMIC: a multimodal clinical dataset of chest X-rays, electrocardiograms, and blood labs from MIMIC-IV*. v1.0.0. PhysioNet, 2025. [DOI: 10.13026/3vvj-s428](https://doi.org/10.13026/3vvj-s428).

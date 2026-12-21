@@ -42,13 +42,13 @@
 
 \section*{Abstract}
 
-A frozen chest radiograph representation can encode findings documented in a report without improving prediction of a future clinical outcome. We benchmarked four frozen encoders (NIH DenseNet121, ImageNet DenseNet121, DeiT-Tiny, and Vim-Tiny) using linear probes for report-derived pulmonary edema and pleural effusion. Relative to models using anteroposterior/posteroanterior projection alone, test average precision (AP) increased from 0.528 to 0.794--0.886 for edema and from 0.669 to 0.880--0.916 for effusion. We then tested whether two NIH-derived finding scores improved prediction of intensive care unit transfer or in-hospital death within 48 hours of imaging beyond laboratories and projection. Among 198 held-out ward admissions with 26 events, adding the scores changed AP from 0.244 to 0.239 (paired difference, $-0.005$; 95\% confidence interval, $-0.075$ to $+0.056$). Thus, both report-derived findings were decodable beyond projection, but the ward analysis did not establish an incremental prognostic benefit for the two scores.
+A frozen chest radiograph representation can encode findings documented in a report without improving prediction of a future clinical outcome. We benchmarked four frozen encoders (NIH DenseNet121, ImageNet DenseNet121, DeiT-Tiny, and Vim-Tiny) using linear probes for report-derived pulmonary edema and pleural effusion. Relative to models using anteroposterior/posteroanterior projection alone, test average precision (AP) increased from 0.528 to 0.794--0.886 for edema and from 0.669 to 0.880--0.916 for effusion. In a secondary analysis of 190 test admissions with a same-admission echocardiographic measurement, all four encoders identified a left ventricular ejection fraction of 40\% or less beyond projection (test AUROC, 0.62--0.71 vs 0.54; AP increase, 0.09--0.13; every 95\% CI excluded zero). We then tested whether two NIH-derived finding scores improved prediction of intensive care unit transfer or in-hospital death within 48 hours of imaging beyond laboratories and projection. Among 198 ward test admissions with 26 events, adding the scores changed AP from 0.244 to 0.239 (paired difference, $-0.005$; 95\% confidence interval, $-0.075$ to $+0.056$). Thus, report-derived findings and reduced left ventricular ejection fraction were identifiable beyond projection, but the ward analysis did not establish an incremental prognostic benefit for the two scores.
 
 \section*{Introduction}
 
 A frozen image encoder is useful for transfer when its features preserve information needed by a new task. For chest radiographs, this can mean recovering findings documented in a report or improving a downstream prediction that already uses other inputs. These are distinct tests: a representation can encode a finding without adding information to a downstream model. A comparison with a constant predictor also cannot show whether a model gains information from pixels beyond easily recorded acquisition cues such as radiographic projection.
 
-We benchmarked two DenseNet121 checkpoints, a vision transformer, and a vision state-space model on two report-derived findings, using anteroposterior (AP) or posteroanterior (PA) projection as the common control. We then asked whether two NIH DenseNet121 finding scores improved prediction of first intensive care unit (ICU) transfer or in-hospital death within 48 hours of imaging, beyond laboratories and projection. Full-embedding fusion examined a separate question: whether retaining the rest of the representation improved discrimination over a specified baseline. These comparisons evaluate existing representations rather than a new encoder or a clinical alert system.
+We benchmarked two DenseNet121 checkpoints, a vision transformer, and a vision state-space model on two report-derived findings, using anteroposterior (AP) or posteroanterior (PA) projection as the common control. We then asked whether two NIH DenseNet121 finding scores improved prediction of first intensive care unit (ICU) transfer or in-hospital death within 48 hours of imaging, beyond laboratories and projection. Full-embedding fusion examined a separate question: whether retaining the rest of the representation improved discrimination over a specified baseline. These comparisons evaluate existing representations rather than a new encoder or a clinical alert system. We additionally tested whether the same encoders identified a reduced left ventricular ejection fraction measured by echocardiography during the same admission.
 
 \section*{Methods}
 
@@ -77,6 +77,10 @@ For each finding, we compared a projection-only logistic probe with probes that 
 For the ward risk analysis, two separate regularized logistic classifiers ($C=0.01$) produced edema and effusion scores from NIH embeddings alone, without projection. They were fitted only on training admissions with explicit labels for the respective finding. Scores for fitting the risk model were generated out of fold by patient, including within tuning folds, and scores for validation and test came from image classifiers fitted on training patients only. All ward test images received scores regardless of report-label availability; the risk model received scores, not report labels. The paired comparison used laboratories plus projection, with versus without the two scores, on the same admissions.
 
 For a descriptive follow-up, the one-third and two-thirds quantiles of predicted risk from the final laboratories-plus-projection model were estimated on its training admissions and applied unchanged on test. We summarized the two probe scores within these strata by medians and interquartile ranges. The scores were not treated as calibrated probabilities of a finding or of deterioration.
+
+\subsection*{Echocardiographic Ejection Fraction Analysis}
+
+We used structured echocardiographic measurements from MIMIC-IV-Echo (version 1.0.1).\cit{13} The outcome was the numeric left ventricular ejection fraction recorded as "Left Ventricle - Ejection Fraction". Each admission in the original splits was matched to the numeric record of the same patient measured within the index admission (admission to discharge), selecting the record nearest to the selected radiograph. Admissions without such a measurement were excluded from this analysis. The primary endpoint was an ejection fraction of 40\% or less; 50\% or less was analysed as a sensitivity endpoint. We compared the same projection-only logistic model with models that added one of the four frozen embeddings, using the same preprocessing, 5-fold patient-grouped tuning of C within the training split, validation check, and single test evaluation as for the finding probes. Frozen embeddings for all 11,214 split images (10,000 training, 750 validation, 464 test) were extracted with the same four encoder pipelines. The analysis was specified after the ward analyses and is exploratory; the test images had been used for other endpoints, but the ejection-fraction labels had not.
 
 \subsection*{Statistical Analysis}
 
@@ -145,6 +149,10 @@ Vim-Tiny & 0.794 & 0.266 [0.181, 0.351] & 0.881 & 0.212 [0.162, 0.263] \\
 \raggedright Within each finding, all models use the same test images. Differences are relative to the AP/PA-only model, using 2,000 paired patient bootstrap draws. AP cannot be compared directly across findings with different test prevalences.
 \end{table}
 
+\subsection*{Frozen Encoders Identified a Reduced Left Ventricular Ejection Fraction}
+
+Same-admission echocardiographic ejection fraction was available for 4,434 training (1,089 [24.6\%] with ejection fraction $\leq$40\%), 335 validation (70 [20.9\%]), and 190 test admissions (47 [24.7\%]); the matched test set comprised 189 patients. The median interval between the radiograph and the matched echocardiogram was $-1.5$ hours (5th to 95th percentile, $-45$ to $152$ hours). Projection alone reached a test AP of 0.264 and AUROC of 0.542. Each of the four encoders increased both metrics beyond projection (Table~\ref{tab:lvef}): test AP was 0.351 to 0.389 and AUROC 0.622 to 0.707, with paired differences of 0.087 to 0.125 for AP and 0.081 to 0.165 for AUROC; every 95\% CI excluded zero. Validation estimates were consistent (AP, 0.236 to 0.357 vs 0.220; AUROC, 0.562 to 0.655 vs 0.532). For the sensitivity endpoint of an ejection fraction of 50\% or less (69/190 test events), estimates were smaller: ImageNet DenseNet121 reached AP 0.472 and AUROC 0.626 (AP difference, 0.087; 95\% CI, 0.025 to 0.168; AUROC difference, 0.082; 95\% CI, 0.016 to 0.148) and Vim-Tiny reached AP 0.453 (AP difference, 0.068; 95\% CI, 0.010 to 0.150); the NIH and DeiT-Tiny intervals included zero. Model predictions were inversely correlated with the continuous ejection fraction on test (Spearman $\rho$: NIH, $-0.21$; ImageNet, $-0.16$; DeiT-Tiny, $-0.09$; Vim-Tiny, $-0.07$).
+
 \subsection*{Two NIH Finding Scores Did Not Show a Clear Prognostic Gain}
 
 On the separate ward test set, adding the edema and effusion scores to laboratories and projection changed AP from 0.244 to 0.239 (paired difference, $-0.005$; 95\% CI, $-0.075$ to $+0.056$). AUROC changed from 0.679 to 0.678 (paired difference, $-0.001$; 95\% CI, $-0.074$ to $+0.074$; Table~\ref{tab:sens}). Both intervals are compatible with a gain or a loss. In a descriptive comparison of the same test admissions, both scores had lower medians in the low baseline-risk stratum than in the middle and high strata, but the distributions overlapped (Supplement~\ref{sec:strata}).
@@ -192,17 +200,19 @@ A separate exploratory pilot evaluated 30-day acute readmission after discharge 
 
 Across the four encoders, frozen features added information about two report-derived findings beyond projection. The ward experiment tested a narrower downstream question: whether two scores from one encoder improved discrimination beyond laboratories and projection. We did not observe a clear improvement in this cohort. The score distributions across predicted-risk strata describe how the two models' outputs vary together; they do not show that the image scores are redundant, explain the lack of a clear increment, or identify a subgroup that would benefit from imaging.
 
+The echocardiographic analysis identified a reduced left ventricular ejection fraction beyond projection with every encoder. Unlike the 48-hour ward endpoint, this comparison was against projection alone rather than against laboratories, ECG, and projection, so it does not show incremental value beyond a structured clinical model. The echocardiographic subset was defined by clinical ordering of echocardiography, and the measurement was concurrent with the radiograph (median, $-1.5$ hours). It supports the narrower claim that frozen representations carry clinically measurable cardiac information beyond acquisition cues, not that they improve 48-hour prognostic triage.
+
 Projection may reflect acquisition circumstances or patient status, which makes it an informative control for the image probes. Its performance does not show that the encoders rely on projection, just as improvement over a constant does not establish improvement over a clinical baseline. The two-score and full-embedding comparisons evaluate different inputs; neither identifies which image features drive a risk prediction. Exploratory visualization checks are summarized in Supplement~\ref{sec:visual}. The wide intervals on the reused ward test set do not establish equivalence or exclude gains with other models or baselines.
 
 The imaging-indexed task is not directly comparable with repeated ward early warning measurements or disease-specific emergency department imaging studies.\cit{1,2} A future representation benchmark could prespecify the projection and multimodal controls and pair images with measurements taken near acquisition. It should also use a fresh test set large enough to distinguish a practically meaningful AP gain from noise. A separate evaluation with spatial annotations would be needed to test localization.
 
 \subsection*{Limitations}
 
-The selected Symile radiographs represent a subset of admissions imaged within a restricted time window; results do not generalize directly to all ward admissions or to emergency department triage. Some ICU transfers may have been planned, and discharge ends ascertainment of the in-hospital outcome. Structured inputs were sparse for ECG (51 of 198 test admissions), and laboratory results did not necessarily describe the state immediately before imaging. A faithful bedside early warning comparator could not be constructed. One proxy count was based on emergency department recorded measurement times. It found respiratory rate and oxygen saturation recorded together for only 49, 3, and 2 admissions in the training, validation, and test sets. This count does not establish the availability of contemporaneous general-ward vital signs. Oxygen therapy and mental status were not verifiable, and proxy scoring was not attempted. Image-level reference standards were report-derived, not independently adjudicated, and performance on those labels does not establish radiologist-level diagnosis or explain the model's risk predictions. The head-to-head encoder comparison does not isolate pretraining effects. The test set was reused and included 26 events; intervals were wide, analyses were not multiplicity adjusted, and no external or prospective performance or clinical utility was assessed.
+The selected Symile radiographs represent a subset of admissions imaged within a restricted time window; results do not generalize directly to all ward admissions or to emergency department triage. Some ICU transfers may have been planned, and discharge ends ascertainment of the in-hospital outcome. Structured inputs were sparse for ECG (51 of 198 test admissions), and laboratory results did not necessarily describe the state immediately before imaging. A faithful bedside early warning comparator could not be constructed. One proxy count was based on emergency department recorded measurement times. It found respiratory rate and oxygen saturation recorded together for only 49, 3, and 2 admissions in the training, validation, and test sets. This count does not establish the availability of contemporaneous general-ward vital signs. Oxygen therapy and mental status were not verifiable, and proxy scoring was not attempted. Image-level reference standards were report-derived, not independently adjudicated, and performance on those labels does not establish radiologist-level diagnosis or explain the model's risk predictions. The head-to-head encoder comparison does not isolate pretraining effects. The test set was reused and included 26 events; intervals were wide, analyses were not multiplicity adjusted, and no external or prospective performance or clinical utility was assessed. The echocardiographic analysis was restricted to the 190 test admissions with a same-admission ejection-fraction measurement, which depends on clinical ordering of echocardiography, and the measurement was concurrent with the radiograph (median, $-1.5$ hours). Because only 66 test admissions had laboratories, ECG, and an ejection-fraction measurement, that comparison was against projection alone and did not test incremental value beyond structured clinical inputs; the echocardiographic analysis was also specified after the ward analyses.
 
 \section*{Conclusions}
 
-Four frozen chest radiograph encoders improved decoding of report-derived edema and effusion beyond projection alone. Adding two NIH-derived finding scores to laboratories and projection did not show a clear improvement in discrimination for 48-hour ICU transfer or in-hospital death. Decodability and incremental prognostic value require separate tests.
+Four frozen chest radiograph encoders improved decoding of report-derived edema and effusion beyond projection alone and identified a reduced echocardiographic left ventricular ejection fraction beyond projection. Adding two NIH-derived finding scores to laboratories and projection did not show a clear improvement in discrimination for 48-hour ICU transfer or in-hospital death. Decodability, concurrent identification, and incremental prognostic value require separate tests.
 
 \section*{References}
 
@@ -219,6 +229,7 @@ Four frozen chest radiograph encoders improved decoding of report-derived edema 
 \item Saito T, Rehmsmeier M. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. \textit{PLoS One}. 2015;10(3):\allowbreak e0118432. \url{doi:10.1371/journal.pone.0118432}
 \item Touvron H, Cord M, Douze M, Massa F, Sablayrolles A, J\'egou H. Training data-efficient image transformers \& distillation through attention. In: \textit{Proceedings of the International Conference on Machine Learning}; 2021.
 \item Zhu L, Liao B, Zhang Q, Wang X, Liu W, Wang X. Vision Mamba: efficient visual representation learning with bidirectional state space model. In: \textit{Proceedings of the International Conference on Machine Learning}; 2024.
+\item MIMIC-IV-Echo. Version 1.0.1. PhysioNet; 2026. \url{https://physionet.org/content/mimic-iv-echo/1.0.1/}
 \end{enumerate}
 
 % ---------------- Back matter: tables (longtable) ----------------
@@ -274,6 +285,32 @@ Laboratories + projection $\rightarrow$ + NIH (shallow histogram gradient boosti
 \end{longtable}
 \par\noindent{\footnotesize Each row compares the same model family before and after adding features. Differences are paired by patient (2000 bootstrap resamples) on the 198-admission test set. Shallow histogram gradient boosting trees: maximum depth 2, learning rate 0.05, minimum 30 observations per leaf, at most 63 bins; 50 iterations and L2 penalty of 1 were selected within training for both tree models. AP indicates average precision; AUROC, area under the receiver operating characteristic curve; CI, confidence interval; NIH, National Institutes of Health.\par}
 }
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{3.8cm}p{2.5cm}p{1.8cm}p{1.9cm}p{2.65cm}p{2.65cm}@{}}
+\caption{Echocardiographic Left Ventricular Ejection Fraction $\leq$40\%: Test Performance by Encoder}\label{tab:lvef}\\
+\toprule
+Model & Validation AP / AUROC & Test AP & Test AUROC & AP difference (95\% CI) & AUROC difference (95\% CI) \\
+\midrule
+\endfirsthead
+\caption[]{Echocardiographic Left Ventricular Ejection Fraction $\leq$40\%: Test Performance by Encoder (continued)}\\
+\toprule
+Model & Validation AP / AUROC & Test AP & Test AUROC & AP difference (95\% CI) & AUROC difference (95\% CI) \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Projection only & 0.220 / 0.532 & 0.264 & 0.542 & --- & --- \\
+NIH DenseNet121 & 0.298 / 0.598 & 0.375 & 0.707 & $+0.111$ [$+0.066$, $+0.188$] & $+0.165$ [$+0.104$, $+0.226$] \\
+ImageNet DenseNet121 & 0.357 / 0.655 & 0.389 & 0.670 & $+0.125$ [$+0.060$, $+0.227$] & $+0.128$ [$+0.057$, $+0.198$] \\
+DeiT-Tiny & 0.236 / 0.562 & 0.351 & 0.622 & $+0.087$ [$+0.027$, $+0.190$] & $+0.081$ [$+0.004$, $+0.159$] \\
+Vim-Tiny & 0.334 / 0.582 & 0.357 & 0.623 & $+0.093$ [$+0.028$, $+0.183$] & $+0.081$ [$+0.005$, $+0.158$] \\
+\end{longtable}
+\par\noindent{\footnotesize Test set: 190 admissions with a same-admission echocardiographic ejection fraction of 40\% or less in 47 (24.7\%); all rows use the same admissions. Differences are paired versus projection only (2,000 patient bootstrap resamples). Validation values use 335 admissions. The analysis is exploratory. AP indicates average precision; AUROC, area under the receiver operating characteristic curve; CI, confidence interval; NIH, National Institutes of Health.\par}
+}
+
+\bigskip
 
 \clearpage
 \appendix
