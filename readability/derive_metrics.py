@@ -21,6 +21,7 @@ from pathlib import Path
 
 from common import (
     RESULTS_DIR,
+    REVIEW_BADGE,
     SOURCE_PATH,
     Z_ALPHA,
     Z_BETA,
@@ -29,6 +30,7 @@ from common import (
     fmt_pct,
     fmt_plain,
     fmt_signed,
+    is_provisional,
     json_dump,
     load_source_numbers,
 )
@@ -66,6 +68,8 @@ def build_mde_rows(source: dict) -> list[dict]:
                         "endpoint_id": endpoint["id"],
                         "endpoint_label": endpoint["label"],
                         "tier": endpoint["tier"],
+                        "review_status": endpoint.get("review_status"),
+                        "provisional": is_provisional(endpoint),
                         "arm_id": arm["id"],
                         "arm_label": arm["label"],
                         "metric": metric,
@@ -157,6 +161,8 @@ def build_headroom_rows(source: dict) -> list[dict]:
                     "endpoint_id": endpoint["id"],
                     "endpoint_label": endpoint["label"],
                     "tier": endpoint["tier"],
+                    "review_status": endpoint.get("review_status"),
+                    "provisional": is_provisional(endpoint),
                     "arm_id": arm["id"],
                     "arm_label": arm["label"],
                     "metric": metric,
@@ -179,12 +185,14 @@ def build_headroom_rows(source: dict) -> list[dict]:
 
 
 def _mde_row_line(row: dict, decimals: int) -> str:
+    ci_excl = f"yes, {REVIEW_BADGE}†" if row.get("provisional") else ("yes" if row["ci_excludes_zero"] else "no")
+    label = f"{row['endpoint_label']}†" if row.get("provisional") else row["endpoint_label"]
     return (
-        f"| {row['endpoint_label']} | {row['arm_label']} | {METRIC_LABEL[row['metric']]} "
+        f"| {label} | {row['arm_label']} | {METRIC_LABEL[row['metric']]} "
         f"| {fmt_signed(row['delta'], decimals)} {fmt_ci(row['ci'], decimals)} "
         f"| {row['se_implied']:.4f} | {row['mde80']:.4f} "
         f"| {row['observed_over_mde80']:.2f}× "
-        f"| {'yes' if row['ci_excludes_zero'] else 'no'} |"
+        f"| {ci_excl} |"
     )
 
 
@@ -274,12 +282,15 @@ def render_mde_markdown(source: dict, mde_rows: list[dict], extrapolation: dict)
 
     lines += [
         "",
-        "**Reading the table.** All 24 paired intervals of the three current-image endpoints "
-        f"exclude zero. For edema and effusion, abs(\u0394)/MDE_80 ranges {decode_min:.2f}\u2013"
-        f"{decode_max:.2f}\u00d7, so the observed effects are roughly 2\u20133.5\u00d7 the smallest "
-        f"effect these test sets could detect. For LVEF \u2264 40%, abs(\u0394)/MDE_80 ranges "
-        f"{lvef_min:.2f}\u2013{lvef_max:.2f}\u00d7: every interval still excludes zero, but several "
-        "point estimates sit close to the detection threshold. In the 48-h ward comparison, "
+        "**Reading the table.** All 16 paired intervals of the two finding endpoints (edema "
+        "and effusion) exclude zero. LVEF \u2264 40% is **provisional** "
+        f"(**{REVIEW_BADGE}**) and is excluded from confirmed CI counts. For edema and effusion, "
+        f"abs(\u0394)/MDE_80 ranges {decode_min:.2f}\u2013{decode_max:.2f}\u00d7, so the observed "
+        f"effects are roughly 2\u20133.5\u00d7 the smallest effect these test sets could detect. "
+        f"For LVEF \u2264 40%, on-file abs(\u0394)/MDE_80 ranges {lvef_min:.2f}\u2013{lvef_max:.2f}\u00d7 "
+        "and the on-file intervals exclude zero, but several point estimates sit close to the "
+        "detection threshold and the intervals must be recomputed with fold-internal scaling and "
+        "multiplicity-weighted cluster bootstrap before they are cited as evidence. In the 48-h ward comparison, "
         f"abs(\u0394)/MDE_80 is only {ward_ap['observed_over_mde80']:.2f}\u00d7 for AP and "
         f"{ward_auroc['observed_over_mde80']:.2f}\u00d7 for AUROC: the intervals are consistent "
         f"with a true AP gain as large as {fmt_signed(ward_ap['ci'][1], 3)} and a loss as large as "
@@ -301,6 +312,12 @@ def render_mde_markdown(source: dict, mde_rows: list[dict], extrapolation: dict)
         "",
     ]
     return "\n".join(lines)
+
+
+def label_with_flag_row(row: dict) -> str:
+    if row.get("provisional"):
+        return f"{row['endpoint_label']}† ({REVIEW_BADGE})"
+    return row["endpoint_label"]
 
 
 def render_headroom_markdown(source: dict, rows: list[dict]) -> str:
@@ -340,7 +357,7 @@ def render_headroom_markdown(source: dict, rows: list[dict]) -> str:
             level_decimals = endpoint["display"]["level_decimals"]
             delta_decimals = endpoint["display"]["delta_decimals"]
             lines.append(
-                f"| {row['endpoint_label']} | {row['arm_label']} "
+                f"| {label_with_flag_row(row)} | {row['arm_label']} "
                 f"| {fmt_plain(row['prevalence'], 3)} "
                 f"| {fmt_plain(row['baseline'], level_decimals)} "
                 f"| {fmt_plain(row['arm_value'], level_decimals)} "
@@ -371,7 +388,7 @@ def render_headroom_markdown(source: dict, rows: list[dict]) -> str:
             level_decimals = endpoint["display"]["level_decimals"]
             delta_decimals = endpoint["display"]["delta_decimals"]
             lines.append(
-                f"| {row['endpoint_label']} | {row['arm_label']} "
+                f"| {label_with_flag_row(row)} | {row['arm_label']} "
                 f"| {fmt_plain(row['baseline'], level_decimals)} "
                 f"| {fmt_plain(row['arm_value'], level_decimals)} "
                 f"| {fmt_signed(row['delta'], delta_decimals)} "
@@ -385,7 +402,8 @@ def render_headroom_markdown(source: dict, rows: list[dict]) -> str:
         "",
         "- **AP lift is not a difficulty score across endpoints.** Edema and effusion have high "
         "prevalence (0.482 and 0.648), so even a modest AP improvement sits on a high floor. "
-        "The LVEF endpoint has prevalence 0.247 and still reaches AP lift 1.42\u20131.57\u00d7. "
+        "The LVEF endpoint has prevalence 0.247 and on file reaches AP lift 1.42\u20131.57\u00d7 "
+        f"(provisional: **{REVIEW_BADGE}**). "
         "The 48-h and HF endpoints have only 26 and 13 events; their prevalence is close to the "
         "constant-score AP, and their intervals are wide.",
         "- **Headroom closed puts deltas on a common 0\u20131 scale, but the baselines differ.** "
@@ -437,6 +455,7 @@ def main() -> None:
             "SE is inverted from a percentile bootstrap interval under a normal approximation.",
             "MDE_80 is the smallest true paired difference detectable with 80% power at two-sided alpha 0.05.",
             "Intervals are not multiplicity-adjusted; abs(delta)/MDE_80 is not a p-value.",
+            f"LVEF rows are provisional: {REVIEW_BADGE}; they must be recomputed with lvef/eval_lvef.py v2.",
         ],
         "rows": mde_rows,
         "ward_48h_extrapolation": extrapolation,
@@ -462,6 +481,7 @@ def main() -> None:
             "AP depends on prevalence; compare AP lift or paired delta within the same test rows.",
             "Baselines differ by endpoint (projection alone for the first three; structured clinical baseline for 48-h ward and HF readmission).",
             "Headroom closed is descriptive and inherits the reuse of test sets and lack of multiplicity adjustment.",
+            f"LVEF rows are provisional: {REVIEW_BADGE}; they must be recomputed with lvef/eval_lvef.py v2.",
         ],
         "rows": headroom_rows,
     }

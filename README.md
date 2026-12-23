@@ -13,7 +13,7 @@ The smoke run generates timestamped synthetic admissions, retrieval candidates, 
 
 ## Group 23 final report and code
 
-The short report source is `course/report.tex`. Its primary experiments are (1) the four-encoder benchmark for explicit edema and effusion report labels and (2) the 48-hour ward comparison with and without the two NIH finding scores. The historical workflows in the following sections are separate experiments, not replications of these two results. A secondary echocardiographic analysis tests whether the same four encoders identify a reduced left ventricular ejection fraction (LVEF <= 40%) beyond projection; its report is LVEF-FINDINGS.md, code and aggregate results are in lvef/, and the manuscript includes it as a Results subsection.
+The short report source is `course/report.tex`. Its primary experiments are (1) the four-encoder benchmark for explicit edema and effusion report labels and (2) the 48-hour ward comparison with and without the two NIH finding scores. The historical workflows in the following sections are separate experiments, not replications of these two results. A secondary echocardiographic analysis tests whether the same four encoders identify a reduced left ventricular ejection fraction (LVEF <= 40%) beyond projection; its report is LVEF-FINDINGS.md, code and aggregate results are in lvef/, and the manuscript includes it as a Results subsection (note: the LVEF CIs currently in `lvef/results/` are provisional, on-file and under methodological review; see `lvef/README.md` before citing the "four CIs exclude zero" claim).
 
 From the project root, use Python 3.12+ and `uv`:
 

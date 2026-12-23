@@ -36,6 +36,10 @@
 
 ### 3. LVEF ≤ 40%
 
+> **Review status: on-file, CI validity under review (provisional).**
+>
+> CIs below are copied from the legacy 2026-12-21 evaluation (CV scaler fitted before fold split; presence-only bootstrap). Await v2 rerun before citing them as confirmed; see `lvef/README.md` and `COLLAB.md` section 7 for the rerun command and decision rule.
+
 - **Test sample:** 190 admissions (47 positive / 143 negative; prevalence 0.247).
 - **Baseline:** AP/PA projection only — AP 0.2640, AUROC 0.5418.
 - **Source:** `lvef/results/lvef_in_le40.aggregate.json` — counts.test; view.test; {nih,imagenet,deit,vim}.test and .paired_test_vs_view.
@@ -77,6 +81,10 @@ Notes: Structured + global embedding (eTable 4). The upper AUROC CI bound is +0.
 These are registered for completeness and for the A2/A3 sensitivity tables; they are not part of the five-endpoint readability ladder in A1.
 
 ### LVEF ≤ 50% (sensitivity)
+
+> **Review status: on-file, CI validity under review (provisional).**
+>
+> CIs below are copied from the legacy 2026-12-21 evaluation (CV scaler fitted before fold split; presence-only bootstrap). Await v2 rerun before citing them as confirmed; see `lvef/README.md` and `COLLAB.md` section 7 for the rerun command and decision rule.
 
 - **Test sample:** 190 admissions (69 positive / 121 negative; prevalence 0.363).
 - **Baseline:** AP/PA projection only — AP 0.3844, AUROC 0.5434.
@@ -137,6 +145,10 @@ These are the only legacy discrepancies found in the documents scanned by A4. Th
    - Before: 水肿 +0.328 [+0.255, +0.407]，积液 +0.215 [+0.162, +0.267]
    - After: 水肿 +0.328 [+0.255, +0.408]，积液 +0.215 [+0.161, +0.266]
    - Why: 与主表未舍入配对区间对齐。
+9. **`COLLAB.md` — §3.1 训练集计数备注与 benchmark provenance**
+   - Before: 把 717/795（水肿）与 1,408/788（积液）写成所见 benchmark 的训练集明确标签计数
+   - After: 说明二者是病房队列内部评分训练计数（REPORT §2.4，3,950 训练住院上的无投照位图像探针）；benchmark train/val 明确标签计数留待 T0 从 findings.npz 聚合核对，并新增固定 provenance 段
+   - Why: CodeBuddy 核验意见第 1 点：REPORT.md 第 93 行计数属于病房风险队列内部探针，非所见 benchmark 队列。
 
 ## 4. Rounding behavior that is not an error
 
@@ -151,7 +163,10 @@ These are the only legacy discrepancies found in the documents scanned by A4. Th
 | Registry arithmetic: delta in CI, CI ordered, delta vs rounded levels within tolerance | 40/40 passed |
 | LVEF aggregate JSON cross-check (levels, deltas, CIs, counts) | 76/76 passed |
 | Stale-string scan across 10 documents | 0 hit(s) |
-| Required canonical strings present | 13/13 present |
+| Required canonical strings present | 23/23 present |
+| LVEF review_status synced with on-disk JSON version | 2/2 passed |
+
+**Endpoints currently marked on-file, CI validity under review:** `lvef_le40`, `lvef_le50`
 
 **Overall status: PASS.**
 

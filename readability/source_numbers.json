@@ -50,40 +50,64 @@
           "label": "NIH DenseNet121",
           "ap": 0.856,
           "ap_delta": 0.328,
-          "ap_ci": [0.255, 0.408],
+          "ap_ci": [
+            0.255,
+            0.408
+          ],
           "auroc": 0.861,
           "auroc_delta": 0.278,
-          "auroc_ci": [0.209, 0.343]
+          "auroc_ci": [
+            0.209,
+            0.343
+          ]
         },
         {
           "id": "imagenet",
           "label": "ImageNet DenseNet121",
           "ap": 0.886,
           "ap_delta": 0.358,
-          "ap_ci": [0.282, 0.435],
-          "auroc": 0.880,
+          "ap_ci": [
+            0.282,
+            0.435
+          ],
+          "auroc": 0.88,
           "auroc_delta": 0.297,
-          "auroc_ci": [0.234, 0.362]
+          "auroc_ci": [
+            0.234,
+            0.362
+          ]
         },
         {
           "id": "deit",
           "label": "DeiT-Tiny",
           "ap": 0.862,
           "ap_delta": 0.334,
-          "ap_ci": [0.257, 0.413],
+          "ap_ci": [
+            0.257,
+            0.413
+          ],
           "auroc": 0.859,
           "auroc_delta": 0.276,
-          "auroc_ci": [0.212, 0.337]
+          "auroc_ci": [
+            0.212,
+            0.337
+          ]
         },
         {
           "id": "vim",
           "label": "Vim-Tiny",
           "ap": 0.794,
           "ap_delta": 0.266,
-          "ap_ci": [0.181, 0.351],
+          "ap_ci": [
+            0.181,
+            0.351
+          ],
           "auroc": 0.808,
           "auroc_delta": 0.225,
-          "auroc_ci": [0.149, 0.297]
+          "auroc_ci": [
+            0.149,
+            0.297
+          ]
         }
       ]
     },
@@ -127,40 +151,64 @@
           "label": "NIH DenseNet121",
           "ap": 0.883,
           "ap_delta": 0.215,
-          "ap_ci": [0.161, 0.266],
+          "ap_ci": [
+            0.161,
+            0.266
+          ],
           "auroc": 0.814,
-          "auroc_delta": 0.270,
-          "auroc_ci": [0.201, 0.334]
+          "auroc_delta": 0.27,
+          "auroc_ci": [
+            0.201,
+            0.334
+          ]
         },
         {
           "id": "imagenet",
           "label": "ImageNet DenseNet121",
           "ap": 0.916,
           "ap_delta": 0.247,
-          "ap_ci": [0.193, 0.304],
+          "ap_ci": [
+            0.193,
+            0.304
+          ],
           "auroc": 0.851,
           "auroc_delta": 0.308,
-          "auroc_ci": [0.242, 0.367]
+          "auroc_ci": [
+            0.242,
+            0.367
+          ]
         },
         {
           "id": "deit",
           "label": "DeiT-Tiny",
-          "ap": 0.880,
+          "ap": 0.88,
           "ap_delta": 0.212,
-          "ap_ci": [0.159, 0.264],
+          "ap_ci": [
+            0.159,
+            0.264
+          ],
           "auroc": 0.791,
           "auroc_delta": 0.248,
-          "auroc_ci": [0.182, 0.313]
+          "auroc_ci": [
+            0.182,
+            0.313
+          ]
         },
         {
           "id": "vim",
           "label": "Vim-Tiny",
           "ap": 0.881,
           "ap_delta": 0.212,
-          "ap_ci": [0.162, 0.263],
+          "ap_ci": [
+            0.162,
+            0.263
+          ],
           "auroc": 0.789,
           "auroc_delta": 0.246,
-          "auroc_ci": [0.178, 0.310]
+          "auroc_ci": [
+            0.178,
+            0.31
+          ]
         }
       ]
     },
@@ -181,7 +229,7 @@
       "comparator_group": "projection_only",
       "comparator_label": "AP/PA projection only",
       "baseline": {
-        "ap": 0.2640,
+        "ap": 0.264,
         "auroc": 0.5418
       },
       "display": {
@@ -193,8 +241,8 @@
         "primary_location": "counts.test; view.test; {nih,imagenet,deit,vim}.test and .paired_test_vs_view",
         "also": [
           "LVEF-FINDINGS.md, section 3",
-          "course/extended-results.tex, section 'Frozen Encoders Identified a Reduced Left Ventricular Ejection Fraction'",
-          "manuscript.tex, Table tab:lvef"
+          "manuscript.tex, Results subsection on LVEF and Table tab:lvef",
+          "REPORT.md, Appendix C"
         ]
       },
       "arms": [
@@ -203,42 +251,68 @@
           "label": "NIH DenseNet121",
           "ap": 0.3749,
           "ap_delta": 0.11087,
-          "ap_ci": [0.06603, 0.18826],
+          "ap_ci": [
+            0.06603,
+            0.18826
+          ],
           "auroc": 0.7066,
           "auroc_delta": 0.16478,
-          "auroc_ci": [0.10419, 0.22563]
+          "auroc_ci": [
+            0.10419,
+            0.22563
+          ]
         },
         {
           "id": "imagenet",
           "label": "ImageNet DenseNet121",
           "ap": 0.3894,
           "ap_delta": 0.12537,
-          "ap_ci": [0.05973, 0.22716],
+          "ap_ci": [
+            0.05973,
+            0.22716
+          ],
           "auroc": 0.6697,
           "auroc_delta": 0.12788,
-          "auroc_ci": [0.05731, 0.19795]
+          "auroc_ci": [
+            0.05731,
+            0.19795
+          ]
         },
         {
           "id": "deit",
           "label": "DeiT-Tiny",
           "ap": 0.3513,
           "ap_delta": 0.08727,
-          "ap_ci": [0.02673, 0.18958],
+          "ap_ci": [
+            0.02673,
+            0.18958
+          ],
           "auroc": 0.6224,
           "auroc_delta": 0.08057,
-          "auroc_ci": [0.00439, 0.15893]
+          "auroc_ci": [
+            0.00439,
+            0.15893
+          ]
         },
         {
           "id": "vim",
           "label": "Vim-Tiny",
           "ap": 0.3568,
           "ap_delta": 0.09281,
-          "ap_ci": [0.02836, 0.18341],
-          "auroc": 0.6230,
+          "ap_ci": [
+            0.02836,
+            0.18341
+          ],
+          "auroc": 0.623,
           "auroc_delta": 0.08116,
-          "auroc_ci": [0.00453, 0.15838]
+          "auroc_ci": [
+            0.00453,
+            0.15838
+          ]
         }
-      ]
+      ],
+      "review_status": "on_file_ci_validity_under_review",
+      "review_note": "Provisional: CIs are copied from the 2026-12-21 evaluation script, which fit StandardScaler on the full training split before CV and used presence-only (w > 0) patient-cluster bootstrap without cluster multiplicities. Await fresh run with lvef/eval_lvef.py v2 (fold-fit scaler, multiplicity-weighted cluster bootstrap, C re-selected, 2,000 paired draws, seed 42). Decision rule: keep LVEF as third rung if all four encoders' 95% CIs exclude zero after the fix; if DeiT/Vim (or any encoder) crosses zero, demote LVEF to exploratory/underpowered (move to sensitivity/appendix in A1) and narrow the main story to current findings vs future events."
     },
     {
       "id": "ward_48h",
@@ -279,10 +353,16 @@
           "label": "Two NIH finding scores",
           "ap": 0.239,
           "ap_delta": -0.005,
-          "ap_ci": [-0.075, 0.056],
+          "ap_ci": [
+            -0.075,
+            0.056
+          ],
           "auroc": 0.678,
           "auroc_delta": -0.001,
-          "auroc_ci": [-0.074, 0.074],
+          "auroc_ci": [
+            -0.074,
+            0.074
+          ],
           "note": "Edema and effusion scores (two features) added to the structured baseline. Not a four-encoder full-embedding benchmark."
         }
       ]
@@ -305,7 +385,7 @@
       "comparator_label": "structured clinical baseline",
       "baseline": {
         "ap": 0.281,
-        "auroc": 0.630
+        "auroc": 0.63
       },
       "display": {
         "level_decimals": 3,
@@ -322,12 +402,18 @@
         {
           "id": "nih_global_added",
           "label": "NIH global embedding (added)",
-          "ap": 0.170,
-          "ap_delta": -0.110,
-          "ap_ci": [-0.310, 0.003],
+          "ap": 0.17,
+          "ap_delta": -0.11,
+          "ap_ci": [
+            -0.31,
+            0.003
+          ],
           "auroc": 0.495,
           "auroc_delta": -0.136,
-          "auroc_ci": [-0.272, 0.00002],
+          "auroc_ci": [
+            -0.272,
+            2e-05
+          ],
           "note": "Structured + global embedding (eTable 4). The upper AUROC CI bound is +0.00002; extra precision is shown in the supplement so the bound is visibly positive."
         },
         {
@@ -335,10 +421,16 @@
           "label": "Two finding scores",
           "ap": 0.283,
           "ap_delta": 0.002,
-          "ap_ci": [-0.006, 0.011],
+          "ap_ci": [
+            -0.006,
+            0.011
+          ],
           "auroc": 0.636,
           "auroc_delta": 0.005,
-          "auroc_ci": [-0.003, 0.014],
+          "auroc_ci": [
+            -0.003,
+            0.014
+          ],
           "note": "Structured + edema and cardiomegaly scores (eTable 4)."
         }
       ]
@@ -372,51 +464,78 @@
         "primary_location": "counts.test; view.test; {nih,imagenet,deit,vim}.test and .paired_test_vs_view",
         "also": [
           "LVEF-FINDINGS.md, section 3",
-          "course/extended-results.tex"
+          "manuscript.tex, LVEF sensitivity paragraph",
+          "REPORT.md, Appendix C"
         ]
       },
       "arms": [
         {
           "id": "nih",
           "label": "NIH DenseNet121",
-          "ap": 0.4250,
+          "ap": 0.425,
           "ap_delta": 0.04059,
-          "ap_ci": [-0.00688, 0.11828],
+          "ap_ci": [
+            -0.00688,
+            0.11828
+          ],
           "auroc": 0.5823,
           "auroc_delta": 0.03899,
-          "auroc_ci": [-0.02503, 0.10273]
+          "auroc_ci": [
+            -0.02503,
+            0.10273
+          ]
         },
         {
           "id": "imagenet",
           "label": "ImageNet DenseNet121",
           "ap": 0.4717,
           "ap_delta": 0.08731,
-          "ap_ci": [0.02547, 0.16754],
+          "ap_ci": [
+            0.02547,
+            0.16754
+          ],
           "auroc": 0.6258,
           "auroc_delta": 0.08246,
-          "auroc_ci": [0.01624, 0.14776]
+          "auroc_ci": [
+            0.01624,
+            0.14776
+          ]
         },
         {
           "id": "deit",
           "label": "DeiT-Tiny",
           "ap": 0.4164,
           "ap_delta": 0.03198,
-          "ap_ci": [-0.01804, 0.11083],
+          "ap_ci": [
+            -0.01804,
+            0.11083
+          ],
           "auroc": 0.5625,
-          "auroc_delta": 0.01910,
-          "auroc_ci": [-0.05199, 0.08960]
+          "auroc_delta": 0.0191,
+          "auroc_ci": [
+            -0.05199,
+            0.0896
+          ]
         },
         {
           "id": "vim",
           "label": "Vim-Tiny",
           "ap": 0.4529,
           "ap_delta": 0.06846,
-          "ap_ci": [0.00992, 0.14964],
+          "ap_ci": [
+            0.00992,
+            0.14964
+          ],
           "auroc": 0.6016,
           "auroc_delta": 0.05827,
-          "auroc_ci": [-0.00880, 0.13023]
+          "auroc_ci": [
+            -0.0088,
+            0.13023
+          ]
         }
-      ]
+      ],
+      "review_status": "on_file_ci_validity_under_review",
+      "review_note": "Provisional: CIs are copied from the 2026-12-21 evaluation script, which fit StandardScaler on the full training split before CV and used presence-only (w > 0) patient-cluster bootstrap without cluster multiplicities. Await fresh run with lvef/eval_lvef.py v2 (fold-fit scaler, multiplicity-weighted cluster bootstrap, C re-selected, 2,000 paired draws, seed 42). Decision rule: keep LVEF as third rung if all four encoders' 95% CIs exclude zero after the fix; if DeiT/Vim (or any encoder) crosses zero, demote LVEF to exploratory/underpowered (move to sensitivity/appendix in A1) and narrow the main story to current findings vs future events."
     },
     {
       "id": "pneumothorax_balanced",
@@ -456,10 +575,16 @@
           "label": "NIH DenseNet121",
           "ap": 0.574,
           "ap_delta": 0.056,
-          "ap_ci": [-0.080, 0.237],
+          "ap_ci": [
+            -0.08,
+            0.237
+          ],
           "auroc": 0.574,
           "auroc_delta": 0.045,
-          "auroc_ci": [-0.161, 0.242],
+          "auroc_ci": [
+            -0.161,
+            0.242
+          ],
           "note": "Balanced case-control sample: AP is not comparable with natural-prevalence findings."
         }
       ]

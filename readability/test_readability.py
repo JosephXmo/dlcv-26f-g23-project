@@ -7,6 +7,7 @@ Run from the repository root:
 
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
 import tempfile
@@ -52,6 +53,50 @@ class TestRegistryAndAudit(unittest.TestCase):
         report_text = (common.REPO_ROOT / "REPORT.md").read_text(encoding="utf-8")
         self.assertNotIn("0.884", report_text)
         self.assertIn("0.883", report_text)
+
+    def test_lvef_endpoints_carry_provisional_review_status(self) -> None:
+        provisional_ids = {
+            e["id"] for e in self.source["endpoints"] if common.is_provisional(e)
+        }
+        self.assertEqual(provisional_ids, {"lvef_le40", "lvef_le50"})
+        for e in common.primary_endpoints(self.source):
+            if e["id"] != "lvef_le40":
+                self.assertNotIn("review_status", e)
+
+    def test_provisional_sync_with_on_disk_json(self) -> None:
+        checks, failures = audit_a4.check_provisional_sync(self.source, common.REPO_ROOT)
+        self.assertEqual(len(checks), 2)
+        self.assertEqual(failures, [])
+
+        unflagged = copy.deepcopy(self.source)
+        for e in unflagged["endpoints"]:
+            e.pop("review_status", None)
+        _checks, mismatches = audit_a4.check_provisional_sync(unflagged, common.REPO_ROOT)
+        self.assertEqual({f["endpoint_id"] for f in mismatches}, {"lvef_le40", "lvef_le50"})
+
+    def test_derived_tables_label_lvef_provisional(self) -> None:
+        mde_rows = derive_metrics.build_mde_rows(self.source)
+        hr_rows = derive_metrics.build_headroom_rows(self.source)
+        for row in mde_rows + hr_rows:
+            if row["endpoint_id"].startswith("lvef_"):
+                self.assertTrue(row["provisional"])
+                self.assertEqual(row["review_status"], "on_file_ci_validity_under_review")
+            else:
+                self.assertFalse(row["provisional"])
+
+        mde_md = derive_metrics.render_mde_markdown(
+            self.source, mde_rows, derive_metrics.build_extrapolation(self.source)
+        )
+        hr_md = derive_metrics.render_headroom_markdown(self.source, hr_rows)
+        mde_lvef_lines = [l for l in mde_md.splitlines() if l.startswith("|") and "LVEF" in l]
+        self.assertEqual(len(mde_lvef_lines), 16)
+        for line in mde_lvef_lines:
+            self.assertIn("on-file, CI validity under review", line)
+        hr_lvef_lines = [l for l in hr_md.splitlines() if l.startswith("|") and "LVEF" in l]
+        self.assertEqual(len(hr_lvef_lines), 16)
+        for line in hr_lvef_lines:
+            self.assertIn("on-file, CI validity under review", line)
+        self.assertNotIn("All 24 paired intervals", mde_md)
 
 
 class TestDerivedMetrics(unittest.TestCase):
@@ -161,6 +206,9 @@ class TestFigureA1(unittest.TestCase):
         for row in rows:
             self.assertLessEqual(row["ci_low"], row["delta"])
             self.assertLessEqual(row["delta"], row["ci_high"])
+            self.assertEqual(row["provisional"], row["endpoint_id"] == "lvef_le40")
+            if row["provisional"]:
+                self.assertEqual(row["review_status"], "on-file, CI validity under review")
 
     def test_style_mapping(self) -> None:
         import make_figure_a1

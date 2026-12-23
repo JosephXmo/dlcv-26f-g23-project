@@ -3,17 +3,24 @@
   "ok": true,
   "canonical_anchor": "course/extended-results.tex, Table tab:ext-matrix (lines 50-62)",
   "registry_date": "2026-12-23",
+  "provisional_endpoints": [
+    "lvef_le40",
+    "lvef_le50"
+  ],
   "summary": {
     "arithmetic_checks": 40,
     "arithmetic_failures": 0,
     "lvef_json_checks": 76,
     "lvef_json_failures": 0,
     "stale_hits": 0,
-    "required_strings_total": 13,
-    "required_strings_missing": 0
+    "required_strings_total": 23,
+    "required_strings_missing": 0,
+    "provisional_sync_checks": 2,
+    "provisional_sync_failures": 0
   },
   "arithmetic_failures": [],
   "lvef_json_failures": [],
   "stale_hits": [],
-  "required_missing": []
+  "required_missing": [],
+  "provisional_sync_failures": []
 }
