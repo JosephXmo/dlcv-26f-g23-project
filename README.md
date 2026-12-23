@@ -11,7 +11,26 @@ uv run python -m cxr_warning smoke --out runs/demo
 
 The smoke run generates timestamped synthetic admissions, retrieval candidates, transfers and lab records. Synthetic feature vectors stand in for CXR and ECG. `runs/demo/cohort_audit.json` contains the cohort flow and event lead times. `runs/demo/metrics.json` contains all six experiments and identifies their source as `synthetic`. If PyTorch crashes in CPU backward on WSL2, try disabling oneDNN for that run: `uv run python -c 'import runpy, torch; torch.backends.mkldnn.enabled = False; runpy.run_module("cxr_warning", run_name="__main__")' smoke --out runs/demo`.
 
-## Reproduce the course report
+## Group 23 final report and code
+
+The short report source is `course/report.tex`. Its primary experiments are (1) the four-encoder benchmark for explicit edema and effusion report labels and (2) the 48-hour ward comparison with and without the two NIH finding scores. The historical workflows in the following sections are separate experiments, not replications of these two results. A secondary echocardiographic analysis tests whether the same four encoders identify a reduced left ventricular ejection fraction (LVEF <= 40%) beyond projection; its report is LVEF-FINDINGS.md, code and aggregate results are in lvef/, and the manuscript includes it as a Results subsection.
+
+From the project root, use Python 3.12+ and `uv`:
+
+```sh
+uv sync --locked --extra repro
+uv run --locked --extra repro python -B course/reproduce.py smoke
+uv run --locked --extra repro python -B -m unittest discover -s course -p 'test_*.py'
+uv run --locked --extra repro python -B course/extra_data.py
+```
+
+`smoke` and the tests use synthetic data and verify execution, not the reported clinical estimates. Real-data evaluation starts from locally prepared and aligned feature caches: `course/reproduce.py benchmark /private/path/findings.npz` and `course/reproduce.py ward /private/path/ward.npz`. See the module header for the required arrays and validation rules. The course code does not regenerate the original cohorts or all four encoder caches. Reported MIMIC estimates are historical results, not a fresh end-to-end rerun with this package.
+
+`extra_data.py` processes the 55 radiographs in the public NLM Open-i Indiana subset with frozen ResNet-18. It downloads the public archive and official checkpoint to a local cache outside the project if needed, validates their hashes, and writes only `outputs/course-extra-data/summary.json`. This is a separate image-processing check, not clinical validation. The ZIP contains only aggregate outputs, not input images, patient-level files, or weights.
+
+With `latexmk`, pdfLaTeX, and TeX Live installed, run `python3 course/package.py` to build the local draft PDF and ZIP. After the team verifies each member's name and contributions, copy `course/team.example.tex` to `course/team.tex`, fill it in, and use `python3 course/package.py --final` for the report-and-code portion. Both builds write to `outputs/course-submission/`. Neither includes presentation materials.
+
+## Reproduce the historical course experiments
 
 The following commands correspond to [the course report](REPORT.md). The synthetic smoke run above and the prototype workflow below are not reproductions of the reported results. Follow the PhysioNet access agreements; use local copies of the [Symile-MIMIC 1.0.0](https://physionet.org/content/symile-mimic/1.0.0/), [MIMIC-IV 3.1](https://physionet.org/content/mimiciv/3.1/), and [MIMIC-IV-ECG 1.0](https://physionet.org/content/mimic-iv-ecg/1.0/) files. The report workflow does not use original CXR JPG files.
 

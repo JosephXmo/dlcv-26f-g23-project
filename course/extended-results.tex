@@ -1,0 +1,145 @@
+\section{Results}
+\label{sec:ext-results}
+
+All four frozen encoders improved decoding of explicit report labels for pulmonary edema and pleural effusion over anteroposterior/posteroanterior (AP/PA) projection alone. In the separate ward experiment, adding two NIH-derived finding scores to laboratories and projection did not clearly improve discrimination for first intensive care unit (ICU) transfer or in-hospital death within 48 hours. The full-embedding analyses tested whether passing the image model more information changed that conclusion. They produced both positive and negative point estimates, depending on the comparator and metric, but no clear improvement over the shared laboratories, electrocardiogram (ECG), and projection baseline.
+
+\subsection{Analysis populations and event timing}
+
+The finding benchmark and the ward prognosis experiment use different analysis populations. The former evaluates deduplicated examinations with explicit positive or negative report labels for each finding. Its test set comprises 170 examinations for edema (82 positive, 88 negative) and 256 for effusion (166 positive, 90 negative). The ward analysis instead evaluates eligible admissions at the time of the selected radiograph. A ward admission does not need an explicit report label to receive an image-derived score. The finding counts therefore cannot be interpreted as subgroups of the ward test cohort or used to calculate the prevalence of either finding in that cohort.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Ward counts within the original patient-disjoint splits. The ICU and death components can overlap. Lead time is measured from imaging to the first qualifying event.}
+\label{tab:ext-cohort}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Train & Valid. & Test \\
+\midrule
+Screened admissions & 10,000 & 750 & 464 \\
+Eligible at imaging & 3,985 & 313 & 199 \\
+Outcome unknown & 35 & 3 & 1 \\
+Analyzed admissions & 3,950 & 310 & 198 \\
+Unique patients & 3,564 & 309 & 198 \\
+Covered negatives & 3,626 & 288 & 172 \\
+Composite events & 324 & 22 & 26 \\
+\quad ICU transfer & 316 & 22 & 26 \\
+\quad In-hospital death & 24 & 1 & 1 \\
+\quad Lead $\leq 2$ hours & 89 & 6 & 4 \\
+Any eligible laboratory result & 3,916 & 306 & 197 \\
+Time-matched ECG & 921 & 78 & 51 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ext-cohort} groups the ward counts by the original patient-disjoint splits. The event fractions among analyzed admissions were 8.2\%, 7.1\%, and 13.1\% in training, validation, and test, respectively. A covered negative had no observed event and sufficient follow-up through the earlier of 48 hours or discharge. The 35 training, three validation, and one test admissions with an unknown outcome did not enter the analysis. Input availability was not an eligibility criterion for these paired analyses: eligible laboratory results were nearly universal, but only 51 of the 198 test admissions had a time-matched ECG. Comparisons involving ECG preserve the test denominator rather than conditioning on ECG availability.
+
+Every test admission positive for the composite had a qualifying ICU transfer; one also had a qualifying death. The composite counts admissions once rather than summing component events. Four of 26 test events occurred within two hours of imaging; the corresponding counts were 89 of 324 in training and six of 22 in validation. These acquisition-to-event counts describe the outcome timing, not the advance warning delivered by any model. The endpoint neither starts at a model-triggered alarm nor distinguishes planned from unplanned ICU transfers. Consequently, the 48-hour horizon should not be read as 48 hours of usable warning.
+
+\subsection{Paired benchmark: decoding edema and effusion}
+\extmain
+
+Table~\ref{tab:ext-matrix} reports test average precision (AP) and area under the receiver operating characteristic curve (AUROC), with paired changes from projection alone. For a given finding, the projection-only model and all four augmented probes use the same examinations. Projection alone achieved AP/AUROC of 0.528/0.583 for edema and 0.669/0.543 for effusion. A constant score is a different reference: its AP equals the positive fraction, which was 82/170 for edema and 166/256 for effusion. Comparing against projection rather than prevalence asks whether the frozen representations provide additional information beyond an acquisition variable that can be recorded without processing the pixels.
+
+\begin{table*}[t]
+\centering\small
+\caption{Held-out AP and AUROC for the finding benchmark. Each cell gives the metric, then its change from AP/PA projection alone with a percentile 95\% confidence interval on the second line. All augmented models include projection. The same 2,000 paired patient-bootstrap draws within each finding are used for both metrics. Intervals are not simultaneous; changes are computed before rounding.}
+\label{tab:ext-matrix}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Pulmonary edema (82 positive, 88 negative)} & \multicolumn{2}{c}{Pleural effusion (166 positive, 90 negative)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Added features & AP & AUROC & AP & AUROC \\
+\midrule
+None (projection only) & 0.528 & 0.583 & 0.669 & 0.543 \\
+\addlinespace
+NIH DenseNet121 & \makecell{0.856\\$+0.328\,[0.255,0.408]$} & \makecell{0.861\\$+0.278\,[0.209,0.343]$} & \makecell{0.883\\$+0.215\,[0.161,0.266]$} & \makecell{0.814\\$+0.270\,[0.201,0.334]$} \\
+\addlinespace
+ImageNet DenseNet121 & \makecell{0.886\\$+0.358\,[0.282,0.435]$} & \makecell{0.880\\$+0.297\,[0.234,0.362]$} & \makecell{0.916\\$+0.247\,[0.193,0.304]$} & \makecell{0.851\\$+0.308\,[0.242,0.367]$} \\
+\addlinespace
+DeiT-Tiny & \makecell{0.862\\$+0.334\,[0.257,0.413]$} & \makecell{0.859\\$+0.276\,[0.212,0.337]$} & \makecell{0.880\\$+0.212\,[0.159,0.264]$} & \makecell{0.791\\$+0.248\,[0.182,0.313]$} \\
+\addlinespace
+Vim-Tiny & \makecell{0.794\\$+0.266\,[0.181,0.351]$} & \makecell{0.808\\$+0.225\,[0.149,0.297]$} & \makecell{0.881\\$+0.212\,[0.162,0.263]$} & \makecell{0.789\\$+0.246\,[0.178,0.310]$} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The AP increments ranged from 0.266 to 0.358 for edema and from 0.212 to 0.247 for effusion. AUROC increments ranged from 0.225 to 0.297 for edema and from 0.246 to 0.308 for effusion. All eight intervals per metric excluded zero. Panel A of Fig.~\ref{fig:ext-main} shows the bootstrap distributions for AP differences; a wider part of a violin corresponds to a higher density of resampled differences, not to more patients. ImageNet DenseNet121 had the highest AP and AUROC point estimates for both labels. The intervals, however, are for each embedding against projection, not for differences between encoders. They establish that all four tested pipelines provide useful information for these probes, not that one architecture or source of pretraining is superior. Input processing and feature extraction differ across pipelines, so even a direct comparison would not isolate a single design choice.
+
+The two findings have different test samples and positive fractions, so neither absolute AP nor the size of the paired increment directly ranks their difficulty. In addition, the benchmark is conditional on explicit report labels: uncertain and blank labels are neither controls nor evidence of absence. Controlling for AP/PA also does not make the representation invariant to projection or remove every other acquisition cue. The result is about recovering report-derived labels with a linear probe, not about independently verified diagnoses, spatial localization, or future clinical outcomes. In the separate balanced pneumothorax pilot, the NIH embedding increased AP from 0.518 to 0.574 over projection on just 17 positive and 17 negative test examinations. The paired difference of $+0.056$ had a 95\% interval of $[-0.080,+0.237]$; the result was inconclusive and the sampled balance does not represent natural prevalence.
+
+\subsection{The 48-hour boundary: from recognizing findings to ranking risk}
+
+The primary input contrast for the two-score analysis is laboratories plus projection, with versus without two continuous NIH scores. The scores are outputs of separate classifiers of the edema and effusion report labels, not the labels themselves. Unlike the benchmark probes, these score-generating classifiers use embeddings without projection. Ward training scores are generated out of fold by patient, including inside tuning folds; the validation and test scores come from classifiers fitted on training patients. The outcome model can thus be evaluated on all eligible test admissions without using their report labels. This comparison tests a specific two-feature addition, not the full NIH embedding, and not prognostic transfer from all four encoders.
+
+\begin{table*}[t]
+\centering\small
+\caption{Two-score comparison at the 48-hour ward boundary. Validation and test have 22/310 and 26/198 events, respectively. Test differences are the augmented model minus baseline; brackets give paired 95\% percentile intervals from 2,000 patient-bootstrap draws. Validation entries are point estimates.}
+\label{tab:ext-boundary}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Validation} & \multicolumn{2}{c}{Test} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Logistic regression inputs & AP & AUROC & AP & AUROC \\
+\midrule
+Laboratories + projection & 0.131 & 0.630 & 0.244 & 0.679 \\
+Laboratories + projection + NIH edema and effusion scores & 0.141 & 0.645 & 0.239 & 0.678 \\
+Paired difference [95\% interval] & --- & --- & $-0.005\ [-0.075,+0.056]$ & $-0.001\ [-0.074,+0.074]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+On the test admissions, AP changed from 0.244 to 0.239 and AUROC from 0.679 to 0.678 (Table~\ref{tab:ext-boundary}; Fig.~\ref{fig:ext-main}, panel B). Neither metric improved at the test point estimate, and both intervals include differences in either direction. On validation, both point estimates moved in the opposite direction, from 0.131 to 0.141 for AP and from 0.630 to 0.645 for AUROC. Validation was a check, not an independent replication of a gain. The difference in event fractions also makes absolute validation and test AP a poor measure of how well the model transfers across splits. Within each split, baseline and augmented models are evaluated on exactly the same cases.
+
+The two panels of Fig.~\ref{fig:ext-main} illustrate why the result is a boundary on interpretation rather than a contradiction. The left panel measures what complete embeddings add to projection when the label concerns the current examination. The right panel measures what two compressed outputs from one encoder add to a baseline for a subsequent event. The targets, comparators, samples, and horizontal scales differ. There is no common AP increment to pool or subtract across panels. In the downstream experiment, near-zero point estimates coupled with broad intervals establish neither clinical benefit nor equivalence; they also do not establish that the two scores are harmful. The comparison addresses discrimination for fixed fitted models, not calibration or the consequences of acting on a risk threshold.
+
+\subsection{Finding scores across baseline-predicted risk strata}
+\extstrata
+
+Figure~\ref{fig:ext-strata} describes how the two NIH scores vary across test admissions ranked by the laboratories-plus-projection model. The cutoffs of 6.04\% and 9.67\% were the one-third and two-thirds quantiles of baseline predictions on training admissions. They were applied unchanged to test predictions, yielding 65 low-, 67 middle-, and 66 high-risk admissions, with two, 12, and 12 observed events, respectively. The strata are defined by predicted risk, not by event occurrence, and the cutoffs are not clinical alert thresholds.
+
+The median edema scores were 0.149, 0.466, and 0.432 from low to high; the corresponding interquartile ranges were $[0.068,0.420]$, $[0.171,0.634]$, and $[0.209,0.708]$. For effusion, the medians were 0.393, 0.567, and 0.593, with interquartile ranges of $[0.234,0.614]$, $[0.361,0.725]$, and $[0.449,0.767]$. Both scores had lower medians in the low stratum than in either of the other two, but their ranges overlapped and the edema median did not increase monotonically. The violins here summarize held-out scores, not the bootstrap distribution of a performance difference. They show how model outputs vary together but do not quantify conditional information, establish redundancy, or show whether adding the scores would help rank outcomes within any stratum. The score values are not validated probabilities of either a finding or deterioration.
+
+\subsection{Full-embedding sensitivity: baseline and model choice}
+\extfusion
+
+An image-only control helps separate predictive signal from incremental signal. NIH embeddings alone, without an explicit projection input, yielded test AP of 0.234 and AUROC of 0.659, compared with 0.131 and 0.500 for a constant predictor. The paired differences were $+0.102$ (95\% CI $[+0.028,+0.261]$) and $+0.159$ ($[+0.047,+0.260]$), respectively. Projection alone already attained AP of 0.176 and AUROC of 0.644. Adding NIH features to that baseline yielded differences of $+0.058$ ($[-0.009,+0.215]$) and $+0.016$ ($[-0.080,+0.107]$). Thus the comparison with a constant showed ranking signal, whereas the more specific comparison with projection was inconclusive. The decline in the estimated increment does not determine how much of the image signal is attributable to projection, which can itself be associated with acquisition circumstances.
+
+\begin{table*}[t]
+\centering\small
+\caption{Full-embedding fusion sensitivity on the same 198 ward test admissions (26 events). Each row keeps laboratories, time-matched ECG features when available, and projection; two-encoder rows concatenate embeddings. Differences are against the shared structured baseline, with paired 95\% percentile intervals from 10,000 patient-bootstrap draws.}
+\label{tab:ext-fusion}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Added frozen features & Test AP & Test AUROC & $\Delta$AP [95\% CI] & $\Delta$AUROC [95\% CI] \\
+\midrule
+None (structured baseline) & 0.234 & 0.662 & --- & --- \\
+NIH DenseNet121 & 0.230 & 0.672 & $-0.004\ [-0.121,+0.148]$ & $+0.009\ [-0.095,+0.120]$ \\
+ImageNet DenseNet121 & 0.211 & 0.653 & $-0.023\ [-0.120,+0.047]$ & $-0.009\ [-0.113,+0.098]$ \\
+DeiT-Tiny & 0.264 & 0.702 & $+0.029\ [-0.066,+0.133]$ & $+0.040\ [-0.063,+0.146]$ \\
+Vim-Tiny & 0.254 & 0.713 & $+0.020\ [-0.068,+0.101]$ & $+0.051\ [-0.046,+0.152]$ \\
+NIH + DeiT & 0.275 & 0.697 & $+0.041\ [-0.077,+0.163]$ & $+0.035\ [-0.072,+0.147]$ \\
+NIH + Vim & 0.258 & 0.685 & $+0.024\ [-0.084,+0.145]$ & $+0.023\ [-0.084,+0.135]$ \\
+ImageNet + DeiT & 0.238 & 0.704 & $+0.004\ [-0.101,+0.087]$ & $+0.042\ [-0.070,+0.157]$ \\
+ImageNet + Vim & 0.240 & 0.705 & $+0.006\ [-0.099,+0.092]$ & $+0.043\ [-0.070,+0.157]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The full matrix in Table~\ref{tab:ext-fusion} and Fig.~\ref{fig:ext-fusion} holds the structured comparator fixed and varies the frozen embedding. This comparator includes ECG and is therefore not the laboratories-plus-projection baseline used for the two-score comparison. The largest AP point estimate was 0.275 for NIH plus DeiT, compared with 0.234 for the baseline; the largest AUROC point estimate was 0.713 for Vim-Tiny, compared with 0.662. Every paired AP and AUROC interval included zero. The ImageNet DenseNet121 embedding, despite having the highest AP point estimates on both finding tasks, gave lower test AP and AUROC point estimates than the structured baseline in this fusion comparison. None of these observations validates an ordering of fusion arms. The original test split was reused, and the paired intervals are not simultaneous intervals. In a separate analysis of per-patient squared prediction errors, the smallest Holm-adjusted Wilcoxon signed-rank $p$ value was 0.288 across the eight arms. That test addresses squared errors, not AP or AUROC.
+
+The smaller structured baselines give a further check on the role of the comparator. When laboratories were the only logistic regression inputs, adding full NIH features increased test AP from 0.185 to 0.245 and AUROC from 0.584 to 0.672. The paired differences, $+0.060$ ($[-0.041,+0.197]$) and $+0.088$ ($[-0.039,+0.221]$), were inconclusive. With projection included alongside laboratories, adding the full NIH embedding changed test AP from 0.244 to 0.240 and AUROC from 0.679 to 0.676; paired intervals were not reported for that comparison. Neither result measures the effect of projection on embedding quality. They ask what the same image features add to two different sets of existing inputs.
+
+For shallow histogram gradient boosting with laboratories and projection, adding NIH features increased test AP from 0.178 to 0.274 and AUROC from 0.587 to 0.651. The paired differences were $+0.095$ ($[-0.057,+0.255]$) and $+0.064$ ($[-0.053,+0.176]$). Both intervals cross zero, and the comparison is within the tree family, not against logistic regression. Removing ECG features and their missingness indicator from the shared structured logistic baseline increased test AP/AUROC from 0.234/0.662 to 0.244/0.679, whereas validation AP/AUROC decreased from 0.148/0.644 to 0.131/0.630. With sparse time-matched ECG coverage, this does not establish that ECG detracts from prediction. Together, these checks show why a gain against one comparator, or on one split, is insufficient evidence of a stable benefit. They leave open both the value of other visual information and the value of other clinical comparators.
+
+The original two-DenseNet comparison used the same structured inputs, the same admissions, and 2,000 paired draws. The direct NIH-minus-ImageNet difference was $+0.019$ in AP ($[-0.066,+0.150]$) and $+0.018$ in AUROC ($[-0.061,+0.092]$). Neither interval established a clear advantage. Moreover, NIH had higher point estimates for both metrics on test, while ImageNet had higher point estimates for both on validation (AP/AUROC of 0.206/0.731 versus 0.157/0.653). This direct comparison is distinct from the intervals in the full matrix, which compare each augmented model with the structured baseline rather than with the other DenseNet model.
+
+\subsection{What the ward comparisons leave unresolved}
+
+Pairing removes differences in case mix between models within a comparison, not uncertainty about which patients a test sample represents. Resampling kept each patient's observations together and used the same draw for both fixed models. With 26 positive test admissions, the resulting intervals still span a range of possible gains and losses. Increasing the number of draws in the full-embedding analysis does not increase the number of observed events, account for variation from retraining, or supply a fresh test cohort. The highest AP and AUROC entries in the full matrix are consequently descriptions of this test set, not selection results for a model to carry forward. Differences were calculated before rounding, so subtracting the displayed metric values can differ from the reported paired difference by one unit in the final decimal place.
+
+Neither of the structured comparators is a bedside early warning score. The coverage audit found both respiratory rate and oxygen saturation recorded in the audited pre-imaging window for just 49 training, three validation, and two test admissions, even using emergency department chart times as a proxy. Such timestamps do not verify availability at the ward prediction time. Oxygen therapy and contemporaneous mental status were not verifiable for faithful score construction, and post-index ICU observations were not used to fill the gaps. Thus these results address the addition of imaging to the documented admission-centered laboratories, projection, and, where included, ECG summaries. They do not answer whether imaging adds to a baseline that already knows the patient's immediate respiratory and physiologic state.
+
+A separate laboratory-only experiment indexed prediction at first general-ward entry and did not require a radiograph. Among 36,223 test admissions with eligible laboratory data, it reported 1,597 events (4.41\%), AP of 0.110, and AUROC of 0.679 for the 48-hour composite. Those results use a different prediction time, eligibility rule, and patient split, with no assurance of patient independence from the radiograph analysis. They are not pooled with the imaging-indexed results and cannot serve as an ablation, an expanded test set, or external validation for the ward imaging model.
+
+\input{course/additional-data.tex}

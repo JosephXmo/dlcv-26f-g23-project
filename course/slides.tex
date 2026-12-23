@@ -1,0 +1,207 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tikz}
+
+\definecolor{Ink}{HTML}{15253A}
+\definecolor{Muted}{HTML}{43556B}
+\definecolor{Blue}{HTML}{124E8A}
+\definecolor{Teal}{HTML}{00675E}
+\definecolor{Ice}{HTML}{EEF5FD}
+\definecolor{Mist}{HTML}{EAF6F3}
+\definecolor{Rule}{HTML}{D4DEE8}
+
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{structure}{fg=Blue}
+\setbeamercolor{footer}{fg=Muted,bg=white}
+\setbeamercolor{cardblue}{fg=Ink,bg=Ice}
+\setbeamercolor{cardteal}{fg=Ink,bg=Mist}
+\setbeamercolor{banner}{fg=white,bg=Ink}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,sep=0pt,leftskip=9mm,rightskip=9mm]{footer}
+    {\color{Rule}\rule{\linewidth}{.45pt}}\par\vskip1.1mm
+    \scriptsize DLCV Project \enspace / \enspace Group 23\hfill
+    \insertframenumber\,/\,\inserttotalframenumber\par\vskip2.3mm
+  \end{beamercolorbox}}
+
+\newcommand{\kicker}[1]{{\small\bfseries\color{Blue}#1}\par\vspace{1mm}}
+\newcommand{\decktitle}[1]{{\LARGE\bfseries #1\par}\vspace{3mm}}
+\newcommand{\subtle}[1]{{\small\color{Muted}#1\par}}
+\newcommand{\card}[2]{\begin{beamercolorbox}[wd=\linewidth,sep=2.6mm,rounded=true]{#1}#2\end{beamercolorbox}}
+\newcommand{\banner}[1]{\begin{beamercolorbox}[wd=\linewidth,sep=2.3mm,rounded=true]{banner}\bfseries #1\end{beamercolorbox}}
+\newcommand{\source}[2]{\href{#1}{\textcolor{Blue}{#2}}}
+
+\title{Reading a chest X-ray vs. predicting deterioration}
+\author{Group 23}
+\date{}
+
+% Target 4:15 total (0:30 / 0:32 / 0:45 / 0:45 / 0:46 / 0:34 / 0:23).
+% Rehearse and record with all confirmed students presenting; 5:00 maximum.
+\begin{document}
+
+% 1 | 0:00--0:30
+\begin{frame}
+  \kicker{RESEARCH QUESTION}
+  {\huge\bfseries Reading a chest X-ray vs.\par predicting deterioration\par}
+  \vspace{2mm}
+  Can frozen image features do both?
+  \vspace{4mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.486\textwidth}
+    \card{cardblue}{\textcolor{Blue}{\bfseries 01 / FINDINGS}\par\vspace{1.2mm}
+      \textbf{What does the report say?}\par
+      Edema and effusion scores improved over projection alone.}
+    \column{.486\textwidth}
+    \card{cardteal}{\textcolor{Teal}{\bfseries 02 / PROGNOSIS}\par\vspace{1.2mm}
+      \textbf{What happens in 48 hours?}\par
+      Two image scores showed no clear gain over labs and projection.}
+  \end{columns}
+\end{frame}
+
+% 2 | 0:30--1:02
+\begin{frame}
+  \kicker{RELATED WORK \& CONTROL}
+  \decktitle{Projection is a shortcut worth testing}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+    \textbf{What others predict}\par\vspace{1.4mm}
+    Chest X-rays and clinical data for COVID-19 deterioration in the emergency department.\par\vspace{.7mm}
+    \subtle{\source{https://doi.org/10.1038/s41746-021-00453-0}{Shamout et al., npj Digital Medicine (2021)}}
+    \vspace{2.3mm}
+    Early warning scores assess risk from bedside measurements.\par\vspace{.7mm}
+    \subtle{\source{https://doi.org/10.1001/jamanetworkopen.2024.38986}{Edelson et al., JAMA Network Open (2024)}}
+    \column{.46\textwidth}
+    \card{cardblue}{\textcolor{Blue}{\bfseries What we control for}\par\vspace{1.2mm}
+      Anteroposterior vs. posteroanterior (AP/PA) is known without pixels and can reflect how or where the image was taken.\par\vspace{1.7mm}
+      \textbf{Compare against AP/PA alone}, not only against a constant score.}
+  \end{columns}
+  \vspace{3.5mm}
+  \subtle{An informative projection baseline does not show that the encoders exploit it.}
+\end{frame}
+
+% 3 | 1:02--1:47
+\begin{frame}
+  \kicker{EXPERIMENTAL DESIGN}
+  \decktitle{One image source, two different tests}
+  \card{cardblue}{\textbf{Frontal X-ray $\rightarrow$ 224$\times$224 crop $\rightarrow$ frozen features $\rightarrow$ logistic models}\par\vspace{.8mm}
+    DenseNet121 (NIH or ImageNet) \enspace / \enspace DeiT-Tiny \enspace / \enspace Vim-Tiny}
+  \vspace{3mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.486\textwidth}
+    \textcolor{Blue}{\bfseries FINDING BENCHMARK}\par\vspace{1mm}
+    AP/PA alone vs. AP/PA + one embedding\par\vspace{.8mm}
+    Explicit positive/negative report labels only\par\vspace{.8mm}
+    Test: 170 edema / 256 effusion exams
+    \column{.486\textwidth}
+    \textcolor{Teal}{\bfseries WARD PROGNOSIS}\par\vspace{1mm}
+    Labs + AP/PA vs. same + two NIH scores\par\vspace{.8mm}
+    Probe scores from pixels, not report labels\par\vspace{.8mm}
+    Test: 198 admissions / 26 events
+  \end{columns}
+  \vspace{3.5mm}
+  \subtle{Patient-disjoint splits (ward: 3,950 train / 310 validation / 198 test). Average precision (AP) is primary; AUROC is secondary. Differences use paired patient bootstrap.}
+  \vspace{.9mm}
+  \subtle{Sources: \source{https://doi.org/10.13026/3vvj-s428}{Symile-MIMIC} \enspace / \enspace \source{https://doi.org/10.13026/8360-t248}{MIMIC-CXR-JPG report labels} \enspace / \enspace \source{https://doi.org/10.13026/kpb9-mt58}{MIMIC-IV admissions and transfers}}
+\end{frame}
+
+% 4 | 1:47--2:32
+\begin{frame}
+  \kicker{RESULT 01 / FINDING BENCHMARK}
+  \decktitle{All four encoders beat projection alone}
+  \begingroup
+  \small\renewcommand{\arraystretch}{1.23}\setlength{\tabcolsep}{6pt}
+  \centering
+  \begin{tabular}{@{}lcccc@{}}
+  \toprule
+  & \multicolumn{2}{c}{\textbf{Pulmonary edema}} & \multicolumn{2}{c}{\textbf{Pleural effusion}}\\
+  \cmidrule(lr){2-3}\cmidrule(l){4-5}
+  \textbf{Input added to AP/PA} & \textbf{Test AP} & \boldmath$\Delta$\textbf{AP [95\% CI]} & \textbf{Test AP} & \boldmath$\Delta$\textbf{AP [95\% CI]}\\
+  \midrule
+  None (AP/PA only) & 0.528 & --- & 0.669 & ---\\
+  NIH DenseNet121 & 0.856 & .328 [.255, .408] & 0.883 & .215 [.161, .266]\\
+  ImageNet DenseNet121 & \textbf{0.886} & .358 [.282, .435] & \textbf{0.916} & .247 [.193, .304]\\
+  DeiT-Tiny & 0.862 & .334 [.257, .413] & 0.880 & .212 [.159, .264]\\
+  Vim-Tiny & 0.794 & .266 [.181, .351] & 0.881 & .212 [.162, .263]\\
+  \bottomrule
+  \end{tabular}\par
+  \endgroup
+  \vspace{2.6mm}
+  \banner{All eight paired intervals exclude zero vs. AP/PA alone.}
+  \vspace{.8mm}
+  \subtle{Pairs use the same test exams per finding; 2,000 patient bootstrap draws. The intervals do not compare encoders with one another.}
+\end{frame}
+
+% 5 | 2:32--3:18
+\begin{frame}
+  \kicker{RESULT 02 / PRIMARY WARD COMPARISON}
+  \decktitle{Two NIH scores showed no clear gain}
+  \subtle{First ICU transfer or in-hospital death within 48 hours of imaging}
+  \vspace{2.4mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.486\textwidth}
+    \card{cardblue}{Labs + AP/PA\hfill{\Large\bfseries 0.244}\,AP}
+    \column{.486\textwidth}
+    \card{cardteal}{+ Edema and effusion scores\hfill{\Large\bfseries 0.239}\,AP}
+  \end{columns}
+  \vspace{2.5mm}
+  \centering
+  \textbf{Paired $\Delta$AP: $-0.005$} \enspace\textcolor{Muted}{95\% CI $[-0.075,\,+0.056]$}\par
+  \vspace{1mm}
+  \begin{tikzpicture}[x=57cm,y=1cm,font=\footnotesize]
+    \draw[Rule,line width=.7pt] (-.10,0) -- (.10,0);
+    \draw[Muted,densely dashed] (0,-.04) -- (0,.94);
+    \foreach \x/\label in {-.10/$-.10$,-.05/$-.05$,0/$0$,.05/$+.05$,.10/$+.10$}{
+      \draw[Muted] (\x,0) -- ++(0,-.075);
+      \node[below,text=Muted] at (\x,-.08) {\label};
+    }
+    \draw[Teal,line width=1.55pt] (-.075,.49) -- (.056,.49);
+    \draw[Teal,line width=1.15pt] (-.075,.38) -- (-.075,.60) (.056,.38) -- (.056,.60);
+    \fill[Teal] (-.005,.49) circle[radius=2.3pt];
+  \end{tikzpicture}\par
+  \vspace{1.5mm}
+  \subtle{Same 198 test admissions (26 events). The interval allows a gain or loss.}
+\end{frame}
+
+% 6 | 3:18--3:52
+\begin{frame}
+  \kicker{SENSITIVITY \& LIMITATIONS}
+  \decktitle{What the ward result cannot rule out}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textcolor{Blue}{\bfseries EXPLORATORY CHECKS}\par\vspace{1.3mm}
+    \textbf{Full embeddings:} ward fusion intervals crossed zero.\par\vspace{2mm}
+    \textbf{Risk strata:} overlapping NIH score distributions do not establish subgroup benefit.
+    \column{.48\textwidth}
+    \textcolor{Teal}{\bfseries LIMITS OF THE EVIDENCE}\par\vspace{1.3mm}
+    \textbf{26 events on a reused test set:} imprecise estimates, not an equivalence test.\par\vspace{2mm}
+    \textbf{Restricted imaging cohort:} no faithful bedside early-warning comparator.
+  \end{columns}
+  \vspace{2.4mm}
+  \subtle{Report-derived labels are not independently adjudicated diagnoses.}
+  % Optional in-frame addendum, from course/ at build time. Use a compact
+  % aggregate-only block (up to two lines); do not introduce another frame.
+  \InputIfFileExists{slide-additional.tex}{}{}
+\end{frame}
+
+% 7 | 3:52--4:15
+\begin{frame}
+  \kicker{TAKEAWAY}
+  {\huge\bfseries Decoding a finding is not\par the same as improving prognosis.\par}
+  \vspace{3.8mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.486\textwidth}
+    \card{cardblue}{\textcolor{Blue}{\bfseries FINDINGS}\par\vspace{1mm}
+      All four encoders added signal for report labels beyond AP/PA.}
+    \column{.486\textwidth}
+    \card{cardteal}{\textcolor{Teal}{\bfseries PROGNOSIS}\par\vspace{1mm}
+      Two NIH scores did not show a clear gain over labs + AP/PA.}
+  \end{columns}
+  \vspace{3.6mm}
+  \textbf{Next step:} prespecify a meaningful AP gain and test on a larger, fresh ward cohort with bedside measurements taken near imaging.
+\end{frame}
+
+\end{document}

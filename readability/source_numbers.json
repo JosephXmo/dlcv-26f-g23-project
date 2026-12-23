@@ -1,0 +1,468 @@
+{
+  "schema_version": "1.0",
+  "description": "Machine-readable registry of on-file aggregate numbers for the A1-A4 readability analyses. Every value is copied from an existing repository source; no patient-level data and no new model runs. Derived quantities (SE, MDE, AP lift, headroom closed) are computed by the scripts in this folder and are never stored here.",
+  "created": "2026-12-23",
+  "status": "on_file_aggregate",
+  "policy": {
+    "labels": "Explicit CheXpert report labels only: 1 = positive, 0 = negative; uncertain (-1) and blank are never treated as negative. LVEF labels are numeric echocardiographic measurements from MIMIC-IV-Echo.",
+    "metrics": "AP is average precision (non-trapezoidal, random baseline = prevalence). AUROC random baseline = 0.50. Deltas are paired against the endpoint-specific baseline on the same test rows and come from 2,000 patient-cluster percentile bootstrap draws (seed 42), except the 48-h full-embedding sensitivity (not used here).",
+    "rounding": "Levels and deltas are recorded at the precision printed in the primary source table. Deltas are computed before rounding by the original analysis, so recomputing a delta from two rounded levels can differ by 0.001.",
+    "no_new_runs": "Nothing in readability/ reads patient-level data, fits a model, or re-runs bootstrap. It only re-expresses on-file aggregate numbers."
+  },
+  "endpoints": [
+    {
+      "id": "pulmonary_edema",
+      "label": "Pulmonary edema",
+      "short_label": "Edema",
+      "tier": "primary",
+      "order": 1,
+      "unit": "examinations",
+      "n_test": 170,
+      "positives": 82,
+      "negatives": 88,
+      "events": null,
+      "prevalence": 0.4823529411764706,
+      "prevalence_display": "82/170 = 0.482",
+      "outcome_type": "current-image report finding",
+      "comparator_group": "projection_only",
+      "comparator_label": "AP/PA projection only",
+      "baseline": {
+        "ap": 0.528,
+        "auroc": 0.583
+      },
+      "display": {
+        "level_decimals": 3,
+        "delta_decimals": 3
+      },
+      "source": {
+        "primary_file": "course/extended-results.tex",
+        "primary_location": "Table tab:ext-matrix, lines 50-62; baseline sentence line 42",
+        "also": [
+          "manuscript.tex, Table 2 / lines 143-146",
+          "course/report.tex, Table tab:matrix line 99",
+          "course/slides.tex, lines 125-128",
+          "REPORT.md, section 2.6"
+        ]
+      },
+      "arms": [
+        {
+          "id": "nih",
+          "label": "NIH DenseNet121",
+          "ap": 0.856,
+          "ap_delta": 0.328,
+          "ap_ci": [0.255, 0.408],
+          "auroc": 0.861,
+          "auroc_delta": 0.278,
+          "auroc_ci": [0.209, 0.343]
+        },
+        {
+          "id": "imagenet",
+          "label": "ImageNet DenseNet121",
+          "ap": 0.886,
+          "ap_delta": 0.358,
+          "ap_ci": [0.282, 0.435],
+          "auroc": 0.880,
+          "auroc_delta": 0.297,
+          "auroc_ci": [0.234, 0.362]
+        },
+        {
+          "id": "deit",
+          "label": "DeiT-Tiny",
+          "ap": 0.862,
+          "ap_delta": 0.334,
+          "ap_ci": [0.257, 0.413],
+          "auroc": 0.859,
+          "auroc_delta": 0.276,
+          "auroc_ci": [0.212, 0.337]
+        },
+        {
+          "id": "vim",
+          "label": "Vim-Tiny",
+          "ap": 0.794,
+          "ap_delta": 0.266,
+          "ap_ci": [0.181, 0.351],
+          "auroc": 0.808,
+          "auroc_delta": 0.225,
+          "auroc_ci": [0.149, 0.297]
+        }
+      ]
+    },
+    {
+      "id": "pleural_effusion",
+      "label": "Pleural effusion",
+      "short_label": "Effusion",
+      "tier": "primary",
+      "order": 2,
+      "unit": "examinations",
+      "n_test": 256,
+      "positives": 166,
+      "negatives": 90,
+      "events": null,
+      "prevalence": 0.6484375,
+      "prevalence_display": "166/256 = 0.648",
+      "outcome_type": "current-image report finding",
+      "comparator_group": "projection_only",
+      "comparator_label": "AP/PA projection only",
+      "baseline": {
+        "ap": 0.669,
+        "auroc": 0.543
+      },
+      "display": {
+        "level_decimals": 3,
+        "delta_decimals": 3
+      },
+      "source": {
+        "primary_file": "course/extended-results.tex",
+        "primary_location": "Table tab:ext-matrix, lines 50-62; baseline sentence line 42",
+        "also": [
+          "manuscript.tex, Table 2 / lines 143-146",
+          "course/report.tex, Table tab:matrix line 99",
+          "course/slides.tex, lines 125-128",
+          "REPORT.md, section 2.6"
+        ]
+      },
+      "arms": [
+        {
+          "id": "nih",
+          "label": "NIH DenseNet121",
+          "ap": 0.883,
+          "ap_delta": 0.215,
+          "ap_ci": [0.161, 0.266],
+          "auroc": 0.814,
+          "auroc_delta": 0.270,
+          "auroc_ci": [0.201, 0.334]
+        },
+        {
+          "id": "imagenet",
+          "label": "ImageNet DenseNet121",
+          "ap": 0.916,
+          "ap_delta": 0.247,
+          "ap_ci": [0.193, 0.304],
+          "auroc": 0.851,
+          "auroc_delta": 0.308,
+          "auroc_ci": [0.242, 0.367]
+        },
+        {
+          "id": "deit",
+          "label": "DeiT-Tiny",
+          "ap": 0.880,
+          "ap_delta": 0.212,
+          "ap_ci": [0.159, 0.264],
+          "auroc": 0.791,
+          "auroc_delta": 0.248,
+          "auroc_ci": [0.182, 0.313]
+        },
+        {
+          "id": "vim",
+          "label": "Vim-Tiny",
+          "ap": 0.881,
+          "ap_delta": 0.212,
+          "ap_ci": [0.162, 0.263],
+          "auroc": 0.789,
+          "auroc_delta": 0.246,
+          "auroc_ci": [0.178, 0.310]
+        }
+      ]
+    },
+    {
+      "id": "lvef_le40",
+      "label": "LVEF ≤ 40%",
+      "short_label": "LVEF ≤40%",
+      "tier": "primary",
+      "order": 3,
+      "unit": "admissions",
+      "n_test": 190,
+      "positives": 47,
+      "negatives": 143,
+      "events": null,
+      "prevalence": 0.2474,
+      "prevalence_display": "47/190 = 0.247",
+      "outcome_type": "same-admission echocardiographic measurement",
+      "comparator_group": "projection_only",
+      "comparator_label": "AP/PA projection only",
+      "baseline": {
+        "ap": 0.2640,
+        "auroc": 0.5418
+      },
+      "display": {
+        "level_decimals": 4,
+        "delta_decimals": 5
+      },
+      "source": {
+        "primary_file": "lvef/results/lvef_in_le40.aggregate.json",
+        "primary_location": "counts.test; view.test; {nih,imagenet,deit,vim}.test and .paired_test_vs_view",
+        "also": [
+          "LVEF-FINDINGS.md, section 3",
+          "course/extended-results.tex, section 'Frozen Encoders Identified a Reduced Left Ventricular Ejection Fraction'",
+          "manuscript.tex, Table tab:lvef"
+        ]
+      },
+      "arms": [
+        {
+          "id": "nih",
+          "label": "NIH DenseNet121",
+          "ap": 0.3749,
+          "ap_delta": 0.11087,
+          "ap_ci": [0.06603, 0.18826],
+          "auroc": 0.7066,
+          "auroc_delta": 0.16478,
+          "auroc_ci": [0.10419, 0.22563]
+        },
+        {
+          "id": "imagenet",
+          "label": "ImageNet DenseNet121",
+          "ap": 0.3894,
+          "ap_delta": 0.12537,
+          "ap_ci": [0.05973, 0.22716],
+          "auroc": 0.6697,
+          "auroc_delta": 0.12788,
+          "auroc_ci": [0.05731, 0.19795]
+        },
+        {
+          "id": "deit",
+          "label": "DeiT-Tiny",
+          "ap": 0.3513,
+          "ap_delta": 0.08727,
+          "ap_ci": [0.02673, 0.18958],
+          "auroc": 0.6224,
+          "auroc_delta": 0.08057,
+          "auroc_ci": [0.00439, 0.15893]
+        },
+        {
+          "id": "vim",
+          "label": "Vim-Tiny",
+          "ap": 0.3568,
+          "ap_delta": 0.09281,
+          "ap_ci": [0.02836, 0.18341],
+          "auroc": 0.6230,
+          "auroc_delta": 0.08116,
+          "auroc_ci": [0.00453, 0.15838]
+        }
+      ]
+    },
+    {
+      "id": "ward_48h",
+      "label": "48-h ward deterioration",
+      "short_label": "48-h ward event",
+      "tier": "primary",
+      "order": 4,
+      "unit": "admissions",
+      "n_test": 198,
+      "positives": null,
+      "negatives": null,
+      "events": 26,
+      "prevalence": 0.13131313131313133,
+      "prevalence_display": "26/198 = 0.131",
+      "outcome_type": "future clinical event: first ICU transfer or in-hospital death within 48 h of imaging",
+      "comparator_group": "structured",
+      "comparator_label": "laboratories + AP/PA projection",
+      "baseline": {
+        "ap": 0.244,
+        "auroc": 0.679
+      },
+      "display": {
+        "level_decimals": 3,
+        "delta_decimals": 3
+      },
+      "source": {
+        "primary_file": "course/extended-results.tex",
+        "primary_location": "Table tab:ext-boundary, lines 78-90; text line 92",
+        "also": [
+          "REPORT.md, section 2.4",
+          "manuscript.tex, Table tab:sens",
+          "course/slides.tex"
+        ]
+      },
+      "arms": [
+        {
+          "id": "two_scores",
+          "label": "Two NIH finding scores",
+          "ap": 0.239,
+          "ap_delta": -0.005,
+          "ap_ci": [-0.075, 0.056],
+          "auroc": 0.678,
+          "auroc_delta": -0.001,
+          "auroc_ci": [-0.074, 0.074],
+          "note": "Edema and effusion scores (two features) added to the structured baseline. Not a four-encoder full-embedding benchmark."
+        }
+      ]
+    },
+    {
+      "id": "hf_readmission_30d",
+      "label": "HF 30-day readmission",
+      "short_label": "HF readmission",
+      "tier": "primary",
+      "order": 5,
+      "unit": "admissions",
+      "n_test": 85,
+      "positives": null,
+      "negatives": null,
+      "events": 13,
+      "prevalence": 0.15294117647058825,
+      "prevalence_display": "13/85 = 0.153",
+      "outcome_type": "future clinical event: acute readmission within 30 days after heart-failure discharge",
+      "comparator_group": "structured",
+      "comparator_label": "structured clinical baseline",
+      "baseline": {
+        "ap": 0.281,
+        "auroc": 0.630
+      },
+      "display": {
+        "level_decimals": 3,
+        "delta_decimals": 3
+      },
+      "source": {
+        "primary_file": "readmission-supplement.tex",
+        "primary_location": "eTable 3 and eTable 4",
+        "also": [
+          "REPORT.md, section 4 / readmission supplement summary"
+        ]
+      },
+      "arms": [
+        {
+          "id": "nih_global_added",
+          "label": "NIH global embedding (added)",
+          "ap": 0.170,
+          "ap_delta": -0.110,
+          "ap_ci": [-0.310, 0.003],
+          "auroc": 0.495,
+          "auroc_delta": -0.136,
+          "auroc_ci": [-0.272, 0.00002],
+          "note": "Structured + global embedding (eTable 4). The upper AUROC CI bound is +0.00002; extra precision is shown in the supplement so the bound is visibly positive."
+        },
+        {
+          "id": "two_scores",
+          "label": "Two finding scores",
+          "ap": 0.283,
+          "ap_delta": 0.002,
+          "ap_ci": [-0.006, 0.011],
+          "auroc": 0.636,
+          "auroc_delta": 0.005,
+          "auroc_ci": [-0.003, 0.014],
+          "note": "Structured + edema and cardiomegaly scores (eTable 4)."
+        }
+      ]
+    },
+    {
+      "id": "lvef_le50",
+      "label": "LVEF ≤ 50% (sensitivity)",
+      "short_label": "LVEF ≤50%",
+      "tier": "sensitivity",
+      "order": 6,
+      "unit": "admissions",
+      "n_test": 190,
+      "positives": 69,
+      "negatives": 121,
+      "events": null,
+      "prevalence": 0.3632,
+      "prevalence_display": "69/190 = 0.363",
+      "outcome_type": "same-admission echocardiographic measurement (sensitivity threshold)",
+      "comparator_group": "projection_only",
+      "comparator_label": "AP/PA projection only",
+      "baseline": {
+        "ap": 0.3844,
+        "auroc": 0.5434
+      },
+      "display": {
+        "level_decimals": 4,
+        "delta_decimals": 5
+      },
+      "source": {
+        "primary_file": "lvef/results/lvef_in_le50.aggregate.json",
+        "primary_location": "counts.test; view.test; {nih,imagenet,deit,vim}.test and .paired_test_vs_view",
+        "also": [
+          "LVEF-FINDINGS.md, section 3",
+          "course/extended-results.tex"
+        ]
+      },
+      "arms": [
+        {
+          "id": "nih",
+          "label": "NIH DenseNet121",
+          "ap": 0.4250,
+          "ap_delta": 0.04059,
+          "ap_ci": [-0.00688, 0.11828],
+          "auroc": 0.5823,
+          "auroc_delta": 0.03899,
+          "auroc_ci": [-0.02503, 0.10273]
+        },
+        {
+          "id": "imagenet",
+          "label": "ImageNet DenseNet121",
+          "ap": 0.4717,
+          "ap_delta": 0.08731,
+          "ap_ci": [0.02547, 0.16754],
+          "auroc": 0.6258,
+          "auroc_delta": 0.08246,
+          "auroc_ci": [0.01624, 0.14776]
+        },
+        {
+          "id": "deit",
+          "label": "DeiT-Tiny",
+          "ap": 0.4164,
+          "ap_delta": 0.03198,
+          "ap_ci": [-0.01804, 0.11083],
+          "auroc": 0.5625,
+          "auroc_delta": 0.01910,
+          "auroc_ci": [-0.05199, 0.08960]
+        },
+        {
+          "id": "vim",
+          "label": "Vim-Tiny",
+          "ap": 0.4529,
+          "ap_delta": 0.06846,
+          "ap_ci": [0.00992, 0.14964],
+          "auroc": 0.6016,
+          "auroc_delta": 0.05827,
+          "auroc_ci": [-0.00880, 0.13023]
+        }
+      ]
+    },
+    {
+      "id": "pneumothorax_balanced",
+      "label": "Pneumothorax (balanced pilot)",
+      "short_label": "Pneumothorax",
+      "tier": "sensitivity",
+      "order": 7,
+      "unit": "examinations",
+      "n_test": 34,
+      "positives": 17,
+      "negatives": 17,
+      "events": null,
+      "prevalence": 0.5,
+      "prevalence_display": "17/34 = 0.500 (balanced sample, not natural prevalence)",
+      "outcome_type": "current-image report finding (balanced pilot)",
+      "comparator_group": "projection_only",
+      "comparator_label": "AP/PA projection only",
+      "baseline": {
+        "ap": 0.518,
+        "auroc": 0.529
+      },
+      "display": {
+        "level_decimals": 3,
+        "delta_decimals": 3
+      },
+      "source": {
+        "primary_file": "REPORT.md",
+        "primary_location": "section 2.5 table, pneumothorax row",
+        "also": [
+          "course/extended-results.tex, text line 69",
+          "manuscript.tex, Table 2"
+        ]
+      },
+      "arms": [
+        {
+          "id": "nih",
+          "label": "NIH DenseNet121",
+          "ap": 0.574,
+          "ap_delta": 0.056,
+          "ap_ci": [-0.080, 0.237],
+          "auroc": 0.574,
+          "auroc_delta": 0.045,
+          "auroc_ci": [-0.161, 0.242],
+          "note": "Balanced case-control sample: AP is not comparable with natural-prevalence findings."
+        }
+      ]
+    }
+  ]
+}
