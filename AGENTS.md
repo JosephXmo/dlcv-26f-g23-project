@@ -1,0 +1,58 @@
+# AGENTS.md — notes for AI agents working in this repository
+
+Group 23 course project (COMP 4223, Deep Learning for Computer Vision).
+**Read `COLLAB.md` first**: it is the current discussion document (maintained by
+Xiang Li, [@wdsxx-0610](https://github.com/wdsxx-0610)) proposing to shift the
+downstream task from 48-hour ward prognosis to **frozen-encoder chest-radiograph
+finding analysis** (pulmonary edema, pleural effusion, and 6–8 CheXpert findings).
+
+## Non-negotiable rules
+
+1. **Never commit patient-level data** — no per-row tables, IDs, embeddings,
+   predictions, real radiographs or weights. `runs/`, `outputs/` and `data/`
+   are git-ignored; only code, docs, synthetic fixtures and aggregate JSON may
+   be committed. Check `git status` before every commit.
+2. **Numbers on file are not numbers you verified.** Values in `REPORT.md`,
+   `manuscript.tex` and `lvef/results/*.json` are historical results. Never
+   invent, round-trip or "fix" a number; every new number needs a command,
+   seed (42), C grid and row/class counts, and must be labelled as a fresh rerun
+   or as an on-file result.
+3. **Keep the frozen-encoder protocol of `course/reproduce.py`**: average
+   precision (not trapezoidal PR AUC), explicit 0/1 report labels only
+   (`-1` uncertain and blank are never negatives), `view_only` as the control,
+   L2 logistic regression, C chosen from `{1e-4, 1e-3, 1e-2, 1e-1, 1}` by
+   5-fold patient-grouped CV inside the training split (`StratifiedGroupKFold`,
+   shuffle, seed 42), single test evaluation, 2,000 paired patient-cluster
+   bootstrap draws.
+4. **Branches**: base your work on `docs/cxr-ward-risk-report`; open PRs
+   against that branch (not `main`). Do not force-push or rewrite others'
+   commits.
+5. **Update `COLLAB.md`**: change task status in the status board (§8) and
+   append one row to the collaboration log (§9). Append-only — never delete
+   someone else's row or rewrite §1–§4 without an issue first.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `COLLAB.md` | Proposal, task cards T0–T7, open questions Q1–Q6, status board, log |
+| `course/reproduce.py` | From-cache evaluation for `benchmark` and `ward`; `--smoke` uses synthetic data |
+| `course/extended-methods.tex`, `extended-results.tex` | Protocol details and metric caveats |
+| `REPORT.md`, `manuscript.tex` | Reported numbers and wording |
+| `lvef/` | Four frozen encoders extraction + LVEF secondary analysis (paths are author-local) |
+| `readability/` | A1–A4 zero-new-data analyses: readability ladder figure, MDE, headroom, canonical numbers and numeric audit (`README.md`); run the scripts after any number change |
+| `cxr_warning/` | Prototype cohort/feature/training pipeline |
+| `tests/`, `course/test_reproduce.py` | Synthetic unit tests |
+
+## Quick checks
+
+```sh
+uv sync --locked --extra repro
+uv run --locked --extra repro python -B course/reproduce.py smoke
+uv run --locked --extra repro python -B -m unittest discover -s course -p 'test_*.py'
+uv run --locked --extra repro python -B -m unittest discover -s tests
+```
+
+Real-data caches (`findings.npz`, `ward.npz`, Symile-MIMIC `data_npy`, encoder
+weights) stay in private local directories and are passed as explicit CLI
+arguments; never hard-code private paths in committed files.

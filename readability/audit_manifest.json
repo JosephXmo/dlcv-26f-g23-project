@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0",
+  "description": "Manifest for A4: files scanned for stale copies of the corrected numbers, required canonical strings, and the corrections applied on 2026-12-23.",
+  "corrected_on": "2026-12-23",
+  "canonical_source": "course/extended-results.tex, Table tab:ext-matrix (lines 50-62)",
+  "stale_patterns": [
+    {
+      "id": "effusion_ap_0884",
+      "regex": "0\\.884",
+      "canonical": "0.883",
+      "reason": "Secondary summaries wrote 0.884 for NIH effusion AP. The four-encoder table and manuscript/slides use 0.883. 0.884 equals baseline 0.669 + rounded delta 0.215, consistent with back-calculation from rounded values."
+    },
+    {
+      "id": "edema_ap_ci_upper_0407",
+      "regex": "0\\.255[^\\n]{0,8}0\\.407",
+      "canonical": "0.255 to 0.408",
+      "reason": "The primary table reports the pre-rounding paired CI upper bound as 0.408, not 0.407."
+    },
+    {
+      "id": "edema_auroc_ci_upper_0342",
+      "regex": "0\\.209[^\\n]{0,8}0\\.342",
+      "canonical": "0.209 to 0.343",
+      "reason": "The primary table reports the pre-rounding paired CI upper bound as 0.343, not 0.342."
+    },
+    {
+      "id": "effusion_ap_ci_old",
+      "regex": "0\\.162[^\\n]{0,8}0\\.267",
+      "canonical": "0.161 to 0.266",
+      "reason": "The primary table reports 0.215 [0.161, 0.266]; the secondary copy had both bounds shifted by +0.001."
+    },
+    {
+      "id": "effusion_auroc_delta_0271",
+      "regex": "0\\.271\\s*[\\[(]\\+?0\\.201",
+      "canonical": "0.270 [0.201, 0.334]",
+      "reason": "Secondary tables wrote 0.271, which is 0.814 - 0.543 computed from rounded levels. The primary table reports the pre-rounding paired delta as 0.270."
+    },
+    {
+      "id": "encoder_ap_range_079_092",
+      "regex": "0\\.79\\s*[–-]\\s*0\\.92",
+      "canonical": "0.789 to 0.916",
+      "reason": "Four-encoder AP range across edema and effusion is 0.789 (Vim-Tiny, effusion) to 0.916 (ImageNet DenseNet121, effusion)."
+    }
+  ],
+  "scan_files": [
+    "REPORT.md",
+    "MANUSCRIPT.md",
+    "manuscript.tex",
+    "COLLAB.md",
+    "course/extended-results.tex",
+    "course/report.tex",
+    "course/slides.tex",
+    "course/extended-report.tex",
+    "README.md",
+    "LVEF-FINDINGS.md"
+  ],
+  "required_strings": [
+    {
+      "file": "REPORT.md",
+      "strings": [
+        "| 肺水肿（82／88） | 0.528 → 0.856 | 0.583 → 0.861 | +0.328 [+0.255, +0.408] | +0.278 [+0.209, +0.343] |",
+        "| 胸腔积液（166／90） | 0.669 → 0.883 | 0.543 → 0.814 | +0.215 [+0.161, +0.266] | +0.270 [+0.201, +0.334] |",
+        "| NIH DenseNet121 | 0.856 | 0.883 |"
+      ]
+    },
+    {
+      "file": "MANUSCRIPT.md",
+      "strings": [
+        "from 0.669 to 0.883 for pleural effusion",
+        "| Edema (82/88) | 0.528 / 0.856 | 0.583 / 0.861 | 0.328 (0.255 to 0.408) | 0.278 (0.209 to 0.343) |",
+        "| Pleural effusion (166/90) | 0.669 / 0.883 | 0.543 / 0.814 | 0.215 (0.161 to 0.266) | 0.270 (0.201 to 0.334) |"
+      ]
+    },
+    {
+      "file": "COLLAB.md",
+      "strings": [
+        "pleural effusion 0.883 vs 0.669",
+        "four encoders 0.789–0.916",
+        "AP 在 0.789–0.916",
+        "水肿 +0.328 [+0.255, +0.408]，积液 +0.215 [+0.161, +0.266]"
+      ]
+    },
+    {
+      "file": "manuscript.tex",
+      "strings": [
+        "NIH DenseNet121 & 0.856 & 0.328 [0.255, 0.408] & 0.883 & 0.215 [0.161, 0.266]"
+      ]
+    },
+    {
+      "file": "course/extended-results.tex",
+      "strings": [
+        "0.883\\\\$+0.215\\,[0.161,0.266]$",
+        "0.814\\\\$+0.270\\,[0.201,0.334]$"
+      ]
+    }
+  ],
+  "corrections": [
+    {
+      "file": "REPORT.md",
+      "location": "§2.5 表，肺水肿行",
+      "before": "ΔAP +0.328 [+0.255, +0.407]；ΔAUROC +0.278 [+0.209, +0.342]",
+      "after": "ΔAP +0.328 [+0.255, +0.408]；ΔAUROC +0.278 [+0.209, +0.343]",
+      "reason": "与主表 tab:ext-matrix 的未舍入配对区间对齐（同表 §2.6 的 AP 0.856 已一致）。"
+    },
+    {
+      "file": "REPORT.md",
+      "location": "§2.5 表，胸腔积液行",
+      "before": "AP 0.884；ΔAP +0.215 [+0.162, +0.267]；ΔAUROC +0.271 [+0.201, +0.334]",
+      "after": "AP 0.883；ΔAP +0.215 [+0.161, +0.266]；ΔAUROC +0.270 [+0.201, +0.334]",
+      "reason": "与主表 tab:ext-matrix 对齐；0.884 = 0.669 + 0.215、0.271 = 0.814 − 0.543，均像是在舍入后的水平值上做加减得到的。"
+    },
+    {
+      "file": "MANUSCRIPT.md",
+      "location": "Results 摘要段",
+      "before": "from 0.669 to 0.884 for pleural effusion",
+      "after": "from 0.669 to 0.883 for pleural effusion",
+      "reason": "与 Table 2 / tab:ext-matrix 的 0.883 对齐。"
+    },
+    {
+      "file": "MANUSCRIPT.md",
+      "location": "Table 2，Edema 行",
+      "before": "0.328 (0.255 to 0.407)；0.278 (0.209 to 0.342)",
+      "after": "0.328 (0.255 to 0.408)；0.278 (0.209 to 0.343)",
+      "reason": "与主表未舍入配对区间对齐。"
+    },
+    {
+      "file": "MANUSCRIPT.md",
+      "location": "Table 2，Pleural effusion 行",
+      "before": "0.669 / 0.884；0.543 / 0.814；0.215 (0.162 to 0.267)；0.271 (0.201 to 0.334)",
+      "after": "0.669 / 0.883；0.543 / 0.814；0.215 (0.161 to 0.266)；0.270 (0.201 to 0.334)",
+      "reason": "与主表及 manuscript.tex 对齐。"
+    },
+    {
+      "file": "COLLAB.md",
+      "location": "TL;DR (English)",
+      "before": "pleural effusion 0.884 vs 0.669; four encoders 0.79–0.92",
+      "after": "pleural effusion 0.883 vs 0.669; four encoders 0.789–0.916",
+      "reason": "与主表数值和实际四编码器 AP 范围（0.789–0.916）对齐。"
+    },
+    {
+      "file": "COLLAB.md",
+      "location": "§1 提案理由",
+      "before": "胸腔积液 AP 0.884 vs 0.669；四个冻结编码器 AP 在 0.79–0.92",
+      "after": "胸腔积液 AP 0.883 vs 0.669；四个冻结编码器 AP 在 0.789–0.916",
+      "reason": "同上；0.79–0.92 把 0.789 上舍入到 0.79、把 0.916 上舍入到 0.92，且未说明是两端点合并的范围。"
+    },
+    {
+      "file": "COLLAB.md",
+      "location": "§3.1 数字备注",
+      "before": "水肿 +0.328 [+0.255, +0.407]，积液 +0.215 [+0.162, +0.267]",
+      "after": "水肿 +0.328 [+0.255, +0.408]，积液 +0.215 [+0.161, +0.266]",
+      "reason": "与主表未舍入配对区间对齐。"
+    }
+  ],
+  "rounding_notes": [
+    {
+      "note": "Paired deltas are computed before rounding. Across all primary finding rows, recomputing delta from printed baseline and arm levels differs from the printed delta by at most 0.001 (e.g., effusion NIH ΔAP 0.883 - 0.669 = 0.214, printed 0.215; ΔAUROC 0.814 - 0.543 = 0.271, printed 0.270). The printed paired delta and its CI are canonical; do not recompute them from rounded levels."
+    },
+    {
+      "note": "For the HF readmission global-embedding arm, eTable 4 prints the AUROC CI upper bound as +0.00002 with extra precision because the interval excludes zero at that precision. Do not round it to 0.000."
+    },
+    {
+      "note": "The 48-h ward arm is a two-feature score probe, not a four-encoder full-embedding benchmark; it uses a different comparator (laboratories + projection) than the three current-image endpoints (projection only)."
+    }
+  ]
+}
