@@ -12,6 +12,10 @@ Checks performed:
      the values in lvef/results/*.aggregate.json after rounding.
   3. Stale-string scan: corrected legacy strings must not remain in the docs.
   4. Required-string scan: canonical strings must be present where expected.
+  5. LVEF provisional-flag sync: endpoints backed by the legacy LVEF JSON must
+     carry review_status = on_file_ci_validity_under_review; once a v2 aggregate
+     JSON replaces them in lvef/results/, the flag must be deliberately cleared
+     (or the endpoint re-tiered) following the decision rule in COLLAB.md section 7.
 
 Exits nonzero if any check fails. Only aggregate numbers and text files are read.
 """
@@ -27,10 +31,13 @@ from common import (
     HERE,
     REPO_ROOT,
     RESULTS_DIR,
+    REVIEW_BADGE,
+    REVIEW_STATUS_UNDER_REVIEW,
     SOURCE_PATH,
     fmt_ci,
     fmt_plain,
     fmt_signed,
+    is_provisional,
     json_dump,
     load_source_numbers,
 )
@@ -188,6 +195,45 @@ def check_lvef_json(source: dict, repo_root: Path) -> tuple[list[dict], list[dic
     return checks, failures
 
 
+def check_provisional_sync(source: dict, repo_root: Path) -> tuple[list[dict], list[dict]]:
+    """Keep LVEF review_status consistent with which JSON is on disk."""
+    checks, failures = [], []
+    for endpoint_id, (rel_path, _threshold) in LVEF_FILES.items():
+        endpoint = next(e for e in source["endpoints"] if e["id"] == endpoint_id)
+        path = repo_root / rel_path
+        if not path.exists():
+            continue  # reported by check_lvef_json
+        with path.open(encoding="utf-8") as handle:
+            data = json.load(handle)
+        is_v2 = str(data.get("evaluation_version", "")).startswith("2-")
+        flagged = is_provisional(endpoint)
+        ok = (flagged and not is_v2) or (not flagged and is_v2)
+        record = {
+            "endpoint_id": endpoint_id,
+            "json_is_v2": is_v2,
+            "review_status": endpoint.get("review_status"),
+            "flagged_provisional": flagged,
+            "ok": ok,
+        }
+        checks.append(record)
+        if not ok:
+            failures.append(record)
+    return checks, failures
+
+
+def _provisional_banner(endpoint: dict) -> list[str]:
+    if not is_provisional(endpoint):
+        return []
+    return [
+        f"> **Review status: {REVIEW_BADGE} (provisional).**",
+        ">",
+        "> CIs below are copied from the legacy 2026-12-21 evaluation (CV scaler fitted before fold "
+        "split; presence-only bootstrap). Await v2 rerun before citing them as confirmed; see "
+        "`lvef/README.md` and `COLLAB.md` section 7 for the rerun command and decision rule.",
+        "",
+    ]
+
+
 def check_text(repo_root: Path, manifest: dict) -> tuple[list[dict], list[dict]]:
     stale_hits, required_missing = [], []
     for rel_path in manifest["scan_files"]:
@@ -223,7 +269,10 @@ def check_text(repo_root: Path, manifest: dict) -> tuple[list[dict], list[dict]]
 def render_canonical_markdown(
     source: dict, manifest: dict, arithmetic_checks: list[dict], arithmetic_failures: list[dict],
     lvef_checks: list[dict], lvef_failures: list[dict], stale_hits: list[dict], required_missing: list[dict],
+    prov_checks: list[dict] | None = None, prov_failures: list[dict] | None = None,
 ) -> str:
+    prov_checks = prov_checks or []
+    prov_failures = prov_failures or []
     lines = [
         "# A4 \u2014 Canonical numbers and consistency audit",
         "",
@@ -255,9 +304,9 @@ def render_canonical_markdown(
             )
         level_dec = endpoint["display"]["level_decimals"]
         delta_dec = endpoint["display"]["delta_decimals"]
+        lines += [f"### {endpoint['order']}. {endpoint['label']}", ""]
+        lines += _provisional_banner(endpoint)
         lines += [
-            f"### {endpoint['order']}. {endpoint['label']}",
-            "",
             f"- **Test sample:** {sample}.",
             f"- **Baseline:** {endpoint['comparator_label']} \u2014 AP "
             f"{fmt_plain(endpoint['baseline']['ap'], level_dec)}, AUROC "
@@ -304,9 +353,9 @@ def render_canonical_markdown(
             )
         level_dec = endpoint["display"]["level_decimals"]
         delta_dec = endpoint["display"]["delta_decimals"]
+        lines += [f"### {endpoint['label']}", ""]
+        lines += _provisional_banner(endpoint)
         lines += [
-            f"### {endpoint['label']}",
-            "",
             f"- **Test sample:** {sample}.",
             f"- **Baseline:** {endpoint['comparator_label']} \u2014 AP "
             f"{fmt_plain(endpoint['baseline']['ap'], level_dec)}, AUROC "
@@ -367,9 +416,19 @@ def render_canonical_markdown(
         f"| Stale-string scan across {len(manifest['scan_files'])} documents "
         f"| {len(stale_hits)} hit(s) |",
         f"| Required canonical strings present | {required_present}/{required_total} present |",
+        f"| LVEF review_status synced with on-disk JSON version | {len(prov_checks) - len(prov_failures)}/{len(prov_checks)} passed |",
         "",
     ]
-    all_ok = not arithmetic_failures and not lvef_failures and not stale_hits and not required_missing
+    prov_endpoints = [e["id"] for e in source["endpoints"] if is_provisional(e)]
+    lines += [
+        f"**Endpoints currently marked {REVIEW_BADGE}:** "
+        + (", ".join(f"`{x}`" for x in prov_endpoints) if prov_endpoints else "none"),
+        "",
+    ]
+    all_ok = (
+        not arithmetic_failures and not lvef_failures and not stale_hits
+        and not required_missing and not prov_failures
+    )
     lines.append(f"**Overall status: {'PASS' if all_ok else 'FAIL'}.**")
     if stale_hits:
         lines += ["", "Stale hits:", ""]
@@ -417,13 +476,18 @@ def main() -> None:
     arithmetic_checks, arithmetic_failures = check_arithmetic(source)
     lvef_checks, lvef_failures = check_lvef_json(source, args.repo_root)
     stale_hits, required_missing = check_text(args.repo_root, manifest)
+    prov_checks, prov_failures = check_provisional_sync(source, args.repo_root)
 
-    ok = not arithmetic_failures and not lvef_failures and not stale_hits and not required_missing
+    ok = (
+        not arithmetic_failures and not lvef_failures and not stale_hits
+        and not required_missing and not prov_failures
+    )
     report = {
         "analysis": "A4",
         "ok": ok,
         "canonical_anchor": manifest["canonical_source"],
         "registry_date": manifest["corrected_on"],
+        "provisional_endpoints": [e["id"] for e in source["endpoints"] if is_provisional(e)],
         "summary": {
             "arithmetic_checks": len(arithmetic_checks),
             "arithmetic_failures": len(arithmetic_failures),
@@ -432,11 +496,14 @@ def main() -> None:
             "stale_hits": len(stale_hits),
             "required_strings_total": sum(len(r["strings"]) for r in manifest["required_strings"]),
             "required_strings_missing": len(required_missing),
+            "provisional_sync_checks": len(prov_checks),
+            "provisional_sync_failures": len(prov_failures),
         },
         "arithmetic_failures": arithmetic_failures,
         "lvef_json_failures": lvef_failures,
         "stale_hits": stale_hits,
         "required_missing": required_missing,
+        "provisional_sync_failures": prov_failures,
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
     json_dump(args.out_dir / "audit_report.json", report)
@@ -449,6 +516,8 @@ def main() -> None:
         lvef_failures,
         stale_hits,
         required_missing,
+        prov_checks,
+        prov_failures,
     )
     (args.out_dir / "canonical_numbers.md").write_text(markdown, encoding="utf-8")
 
@@ -456,7 +525,8 @@ def main() -> None:
         f"A4 audit: arithmetic {len(arithmetic_checks) - len(arithmetic_failures)}/"
         f"{len(arithmetic_checks)}, LVEF JSON {len(lvef_checks) - len(lvef_failures)}/"
         f"{len(lvef_checks)}, stale hits {len(stale_hits)}, "
-        f"missing required strings {len(required_missing)} -> {'PASS' if ok else 'FAIL'}"
+        f"missing required strings {len(required_missing)}, provisional sync failures "
+        f"{len(prov_failures)} -> {'PASS' if ok else 'FAIL'}"
     )
     if not ok:
         for hit in stale_hits:

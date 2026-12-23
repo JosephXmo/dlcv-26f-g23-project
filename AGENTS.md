@@ -39,7 +39,7 @@ finding analysis** (pulmonary edema, pleural effusion, and 6–8 CheXpert findin
 | `course/reproduce.py` | From-cache evaluation for `benchmark` and `ward`; `--smoke` uses synthetic data |
 | `course/extended-methods.tex`, `extended-results.tex` | Protocol details and metric caveats |
 | `REPORT.md`, `manuscript.tex` | Reported numbers and wording |
-| `lvef/` | Four frozen encoders extraction + LVEF secondary analysis (paths are author-local) |
+| `lvef/` | Four frozen encoders extraction (author-local path constants) + LVEF v2 evaluation `eval_lvef.py` (pass `--out-dir` explicitly; never hard-code private paths in new code). Current LVEF JSONs are provisional (`on-file, CI validity under review`) until rerun |
 | `readability/` | A1–A4 zero-new-data analyses: readability ladder figure, MDE, headroom, canonical numbers and numeric audit (`README.md`); run the scripts after any number change |
 | `cxr_warning/` | Prototype cohort/feature/training pipeline |
 | `tests/`, `course/test_reproduce.py` | Synthetic unit tests |
@@ -51,6 +51,7 @@ uv sync --locked --extra repro
 uv run --locked --extra repro python -B course/reproduce.py smoke
 uv run --locked --extra repro python -B -m unittest discover -s course -p 'test_*.py'
 uv run --locked --extra repro python -B -m unittest discover -s tests
+python3 -B -m unittest discover -s lvef -p 'test_*.py'
 ```
 
 Real-data caches (`findings.npz`, `ward.npz`, Symile-MIMIC `data_npy`, encoder

@@ -120,6 +120,16 @@ NIH 胸片单独使用时两项指标均高于常数基线，但在已知 AP/PA 
 | DeiT-Tiny | 0.862 | 0.881 |
 | Vim-Tiny | 0.794 | 0.881 |
 
+**图像辅助任务 provenance（固定来源与口径说明，2026-12-23 核对代码与文稿）：**
+- **拆分与样本筛选**：Symile-MIMIC 1.0.0 官方患者不跨 split 拆分，正面胸片张量 `data_npy/{split}/cxr_{split}.npy`（`N×3×320×320`，选片在入院后 >24 至 ≤72 h）。候选行数 train 10,000 / val 750 / test 464；测试只保留检索正配对 `label == 1` 且 `label_hadm_id == hadm_id`（464 行、住院唯一）；benchmark 按检查去重，验证/测试仅保留同次住院正配对。患者不跨 split（`course/reproduce.py` 校验）。
+- **标签表与行数**：标签来自 MIMIC-CXR-JPG v2.0.0 报告 CheXpert 结构化标签（`Edema`、`Pleural Effusion` 等列；弱标签，非独立阅片金标准）。`1` 为明确阳性、`0` 为明确阴性、`-1` 为不确定、空白（缓存中为 `NaN`）为未提及；**只用明确 `0/1` 训练与评估**，`-1` 和空白既不作阴性也不作阳性。测试集明确标签计数：水肿 170 行（82 阳性 / 88 阴性）、积液 256 行（166 阳性 / 90 阴性）；气胸为类别平衡试点（train / val / test 阳性各 439 / 31 / 17 并抽同数阴性）。**训练与验证集各所见的明确标签计数未记录在仓库**，须由多所见标签盘点任务从私有 `findings.npz` 输出聚合 `label_counts.json` 核对。注意 §2.4 的 `717 阳性 / 795 阴性`（水肿）与 `1,408 阳性 / 788 阴性`（积液）是**病房风险队列内部评分探针的训练计数**（在 3,950 次病房训练住院上拟合的无投照位 NIH-only `C=0.01` 分类器），**不是本 benchmark 的训练集计数**。
+- **裁剪与编码器输入**：四个编码器统一取 `320×320` 的 **`[48:272, 48:272]` 中心裁剪**（224×224，不缩放、不变形）。投照位 PA=0、AP=1；`view_only` 用 `[view]`，增强臂用 `[view, z_e]`，`course/reproduce.py` 在 `matrices` 中对拼接矩阵做折内 `StandardScaler`。
+  - NIH DenseNet121：TorchXRayVision `densenet121-res224-nih` 权重（`nih-state.pt`，仅 NIH，非 MIMIC-CXR 混合权重）；单通道 `(x[:,:1]*0.229+0.485).clamp(0,1)` 映射到 `[-1024,1024]`；末层卷积全局均值池化（不加额外 ReLU）→ 1024-d。
+  - ImageNet DenseNet121：TorchVision `IMAGENET1K_V1` 权重（`densenet121-a639ec97.pth`）；Symile 已归一化三通道直接输入 `features`；全局均值池化（不加额外 ReLU）→ 1024-d。
+  - DeiT-Tiny：HF `ViTConfig(192, 768, 3 heads)` 加载 `deit-tiny.verified.bin`（去除 `position_ids`）；输入 `(x*STD+MEAN)*2−1` 重映射到 `[-1,1]`；最终 CLS token → 192-d。
+  - Vim-Tiny：`vim_encoder.load_vim()`（Vim commit `dd0358ad1e42701f22afbefa0717cc8825cf9f45`）；已归一化三通道直接输入；模型前向 192-d 输出（文稿记为 middle class token）→ 192-d。四者全部冻结、不用原分类头。
+- **探针与统计**：L2 逻辑回归（`lbfgs`），各臂 `C ∈ {1e-4, 1e-3, 1e-2, 1e-1, 1}` 由 train 内 5 折 `StratifiedGroupKFold`（shuffle，seed 42）平均 AP 选取；val 检查；test 单次评估（原测试集此前已使用，跨实验比较属探索性）。AP 为 `average_precision_score`（非梯形 PR AUC，随机基线 = 阳性率）；配对 Δ 在舍入前计算；2,000 次患者级配对 cluster bootstrap（整簇有放回、保留簇抽样次数，单类抽样跳过，百分位 95% CI，未做多重比较校正）。结果文件主锚点为 `course/extended-results.tex` 表 `tab:ext-matrix`。
+
 **病房融合。** 沿用 198 名测试患者（26 个事件）、检验＋ECG＋投照位基线和训练集内的患者分组调参。两编码器方案直接拼接冻结特征。差值以同一个临床基线为参照，区间来自 10,000 次患者配对 bootstrap。
 
 | 加入基线的胸片特征 | 测试 AP | 测试 AUROC | ΔAP [95% CI] | ΔAUROC [95% CI] |
@@ -233,6 +243,8 @@ flowchart TD
 L2 逻辑回归按验证 AP 选得 `C=0.01`。验证集 AP 为 0.1082、AUROC 为 0.6902、Brier 为 0.0401。测试集 AP 为 0.110、AUROC 为 0.679、Brier 为 0.0410；AP 约为测试集阳性率的 2.5 倍。结果不代表起点没有可用检验的人群，也未评估 ECG 的增量价值。
 
 ## 附录 C. 新增阳性结果：胸片冻结表征识别 LVEF 降低（探索性）
+
+> **⚠️ Provisional — on-file, CI validity under review**：本节数值来自 2026-12-21 旧版 `eval_lvef.py`，该脚本在 CV 划折前于全训练集拟合了 `StandardScaler`，且 bootstrap 只筛 `w > 0` 而丢失患者簇重复抽样次数。修正版 `lvef/eval_lvef.py` v2（折内 scaler + 簇次数作为 `sample_weight` 的 2,000 次配对 bootstrap + 重选 C）已就绪，待维护者在私有缓存上重跑。**重跑完成前，下面「四编码器 Δ 区间均不含 0」不作为确证结论引用。** 决策规则：v2 后 4 个编码器 ΔAP 与 ΔAUROC 区间仍全不含 0 则保留并去标记；若 DeiT/Vim（或任一编码器）跨零，则降为探索性/功效不足，A1 移入敏感性/附图，主故事收缩为「当前所见 vs 未来事件」两层。
 
 详见单独报告 [LVEF-FINDINGS.md](LVEF-FINDINGS.md)，代码与聚合结果见 [lvef/](lvef/README.md)，英文稿见 manuscript.tex 的对应 Results 小节与新表 tab:lvef。
 

@@ -29,8 +29,10 @@ from matplotlib.ticker import FuncFormatter
 
 from common import (
     RESULTS_DIR,
+    REVIEW_BADGE,
     SOURCE_PATH,
     fmt_plain,
+    is_provisional,
     load_source_numbers,
     primary_endpoints,
 )
@@ -74,7 +76,8 @@ def tick_label(endpoint: dict) -> str:
         sample = f"{endpoint['n_test']} admissions \u00b7 {endpoint['events']} events"
     else:
         sample = f"{endpoint['n_test']} {endpoint['unit']} \u00b7 {endpoint['positives']} positive"
-    return f"{endpoint['label']}\n{sample}"
+    dagger = "\u2020" if is_provisional(endpoint) else ""
+    return f"{endpoint['label']}{dagger}\n{sample}"
 
 
 def x_formatter(value: float, _position: int) -> str:
@@ -102,6 +105,8 @@ def build_plot_rows(source: dict) -> list[dict]:
                         "delta": arm[f"{metric}_delta"],
                         "ci_low": arm[f"{metric}_ci"][0],
                         "ci_high": arm[f"{metric}_ci"][1],
+                        "provisional": is_provisional(endpoint),
+                        "review_status": REVIEW_BADGE if is_provisional(endpoint) else "",
                         "y": len(primary_endpoints(source)) - endpoint["order"] + offsets[arm["id"]],
                     }
                 )
@@ -153,27 +158,43 @@ def make_figure(source: dict, out_dir: Path) -> None:
         for row in [r for r in plot_rows if r["metric"] == metric]:
             style = ARM_STYLES[row["style_key"]]
             delta, lo, hi = row["delta"], row["ci_low"], row["ci_high"]
-            ax.errorbar(
-                delta,
-                row["y"],
-                xerr=[[delta - lo], [hi - delta]],
-                fmt="none",
-                ecolor=style["color"],
-                elinewidth=1.7,
-                capsize=2.6,
-                capthick=1.25,
-                zorder=3,
-            )
-            ax.scatter(
-                [delta],
-                [row["y"]],
-                s=style["size"],
-                marker=style["marker"],
-                facecolor=style["color"],
-                edgecolor="white",
-                linewidth=0.8,
-                zorder=4,
-            )
+            if row["provisional"]:
+                # Provisional: dashed CI bar with manual caps and open marker.
+                ax.plot(
+                    [lo, hi], [row["y"], row["y"]],
+                    color=style["color"], linestyle=(0, (4, 2.4)), linewidth=1.9, zorder=3,
+                )
+                for bound in (lo, hi):
+                    ax.plot(
+                        [bound, bound], [row["y"] - 0.042, row["y"] + 0.042],
+                        color=style["color"], linewidth=1.25, zorder=3,
+                    )
+                ax.scatter(
+                    [delta], [row["y"]], s=style["size"], marker=style["marker"],
+                    facecolor="white", edgecolor=style["color"], linewidth=1.6, zorder=4,
+                )
+            else:
+                ax.errorbar(
+                    delta,
+                    row["y"],
+                    xerr=[[delta - lo], [hi - delta]],
+                    fmt="none",
+                    ecolor=style["color"],
+                    elinewidth=1.7,
+                    capsize=2.6,
+                    capthick=1.25,
+                    zorder=3,
+                )
+                ax.scatter(
+                    [delta],
+                    [row["y"]],
+                    s=style["size"],
+                    marker=style["marker"],
+                    facecolor=style["color"],
+                    edgecolor="white",
+                    linewidth=0.8,
+                    zorder=4,
+                )
 
         ax.set_xlim(*X_LIMITS)
         ax.set_xticks(X_TICKS)
@@ -248,25 +269,42 @@ def make_figure(source: dict, out_dir: Path) -> None:
         )
     )
     labels.append(score["label"])
+    handles.append(
+        Line2D(
+            [0], [0],
+            color=MUTED,
+            linestyle=(0, (4, 2.4)),
+            linewidth=1.8,
+            marker="o",
+            markersize=7.8,
+            markerfacecolor="white",
+            markeredgecolor=MUTED,
+            markeredgewidth=1.4,
+            label="Provisional\u2020 (CI under review)",
+        )
+    )
+    labels.append("Provisional\u2020 (CI under review)")
     fig.legend(
         handles,
         labels,
         loc="lower center",
         bbox_to_anchor=(0.5, 0.105),
-        ncol=5,
+        ncol=6,
+        columnspacing=1.25,
         frameon=False,
         fontsize=9.8,
         handletextpad=0.5,
-        columnspacing=1.9,
     )
     fig.text(
         0.5,
-        0.025,
+        0.022,
+        f"\u2020 LVEF \u2264 40%: {REVIEW_BADGE} (open markers, dashed CIs; pending v2 fold-scaler + weighted-bootstrap rerun).\n"
         "48-h ward: two NIH finding scores (edema, effusion) added to laboratories + AP/PA projection.  "
         "HF 30-day readmission: NIH global embedding added, and edema + cardiomegaly scores added, to the structured clinical baseline.",
         ha="center",
         va="bottom",
         fontsize=8.2,
+        linespacing=1.5,
         color=MUTED,
     )
 
@@ -289,6 +327,8 @@ def make_figure(source: dict, out_dir: Path) -> None:
         "delta",
         "ci_low",
         "ci_high",
+        "provisional",
+        "review_status",
         "y",
     ]
     with csv_path.open("w", newline="", encoding="utf-8") as handle:

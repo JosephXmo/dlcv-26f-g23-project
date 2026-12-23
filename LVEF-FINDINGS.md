@@ -1,6 +1,12 @@
 # 胸片冻结表征识别左室射血分数降低：MIMIC-IV-Echo 标签的探索性分析
 
-**一句话 finding（阳性）**：四个冻结胸片编码器（NIH/ImageNet DenseNet121、DeiT-Tiny、Vim-Tiny）均能在 AP/PA 投照位之上识别同次住院的超声心动图左室射血分数 ≤40%（LVEF ≤40%）；测试集 190 人 / 47 阳性，ΔAP +0.087 至 +0.125、ΔAUROC +0.081 至 +0.165，四项 95% CI 全部不含 0。与 48 小时病房预后增量的阴性结果不同，这是心功能识别上的稳定阳性信号（探索性）。
+> **⚠️ 状态：Provisional — on-file, CI validity under review（2026-12-23 起）**
+>
+> 本文档下方的数值均来自 2026-12-21 旧版评估脚本（`eval_lvef.py` v1）。CodeBuddy 核验与代码复查确认旧脚本存在两处方法问题：(1) 在 5 折患者分组 CV 划折前就在全训练集上拟合了 `StandardScaler`（CV 调参阶段的缩放泄漏，但测试集未参与 scaler 拟合）；(2) 患者级 bootstrap 用 `keep = w > 0` 只保留被抽中患者而丢弃重复抽样次数。因此，**「四编码器 95% CI 全部不含 0」暂时不能作为确证结论引用**。
+>
+> 修正版 `lvef/eval_lvef.py` v2（折内 fit scaler、簇次数作为 `sample_weight` 的 2,000 次配对 bootstrap、重选 C、seed 42）与 8 个合成单测已就绪（CPU 即可用缓存嵌入重跑，命令见 `lvef/README.md`）。**预先登记的决策规则**：重跑后 4 个编码器的 ΔAP 与 ΔAUROC 区间仍全部不含 0 → 保留为第三级并更新本文；若 DeiT/Vim（或任一编码器）跨零 → 降为「探索性/功效不足」，A1 主图移入敏感性/附图，主故事收缩为「当前所见 vs 未来事件」两层，本文相应重写。重跑 JSON 回填前，下方数字仅作 on-file 历史记录保留。
+
+**一句话 finding（on-file 旧结果，CI 有效性复核中，provisional）**：四个冻结胸片编码器（NIH/ImageNet DenseNet121、DeiT-Tiny、Vim-Tiny）均能在 AP/PA 投照位之上识别同次住院的超声心动图左室射血分数 ≤40%（LVEF ≤40%）；测试集 190 人 / 47 阳性，ΔAP +0.087 至 +0.125、ΔAUROC +0.081 至 +0.165，四项 95% CI 全部不含 0。与 48 小时病房预后增量的阴性结果不同，这是心功能识别上的稳定阳性信号（探索性）。
 
 ## 1. 数据与配对
 
@@ -56,7 +62,7 @@
 - `lvef/build_lvef_labels.py`：住院-超声时间匹配、生成标签与覆盖计数。
 - `lvef/extract_full.py`（NIH/ImageNet/DeiT）、`lvef/extract_vim.py`（Vim，需 py310 + Mamba/Causal-Conv1d 依赖）：从 `data_npy` 抽取 11,214 张图像嵌入（GPU，约 7 分钟 + Vim 单独一轮）。
 - `lvef/qa_lvef.py`：与既有缓存嵌入的一致性检查。
-- `lvef/eval_lvef.py`：主评估（`lvef_in 40`）与敏感性（`lvef_in 50`），输出聚合 JSON。
+- `lvef/eval_lvef.py`（v2）：主评估（`python3 -B lvef/eval_lvef.py lvef_in 40 --out-dir <私有run目录> --bootstrap 2000`）与敏感性（`lvef_in 50` 同理），默认在 `--out-dir` 写出 `lvef_in_le40.aggregate.json` / `lvef_in_le50.aggregate.json` 聚合 JSON（CPU 即可运行，不重新提特征）。
 - 产物：`lvef/results/lvef_in_le40.aggregate.json`、`lvef/results/lvef_in_le50.aggregate.json`（均仅聚合，无患者级数据）。
 
 私有运行副本（含患者级中间嵌入、标签）位于 `/home/jukie/.private/cxr-ward-risk/lvef-pilot-20261221T090243Z/`（目录 700，文件 600），未随仓库共享。

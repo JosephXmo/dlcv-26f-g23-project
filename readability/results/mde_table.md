@@ -26,14 +26,14 @@
 | Pleural effusion | DeiT-Tiny | ΔAUROC | +0.248 [+0.182, +0.313] | 0.0334 | 0.0936 | 2.65× | yes |
 | Pleural effusion | Vim-Tiny | ΔAP | +0.212 [+0.162, +0.263] | 0.0258 | 0.0722 | 2.94× | yes |
 | Pleural effusion | Vim-Tiny | ΔAUROC | +0.246 [+0.178, +0.310] | 0.0337 | 0.0943 | 2.61× | yes |
-| LVEF ≤ 40% | NIH DenseNet121 | ΔAP | +0.11087 [+0.06603, +0.18826] | 0.0312 | 0.0874 | 1.27× | yes |
-| LVEF ≤ 40% | NIH DenseNet121 | ΔAUROC | +0.16478 [+0.10419, +0.22563] | 0.0310 | 0.0868 | 1.90× | yes |
-| LVEF ≤ 40% | ImageNet DenseNet121 | ΔAP | +0.12537 [+0.05973, +0.22716] | 0.0427 | 0.1197 | 1.05× | yes |
-| LVEF ≤ 40% | ImageNet DenseNet121 | ΔAUROC | +0.12788 [+0.05731, +0.19795] | 0.0359 | 0.1005 | 1.27× | yes |
-| LVEF ≤ 40% | DeiT-Tiny | ΔAP | +0.08727 [+0.02673, +0.18958] | 0.0415 | 0.1164 | 0.75× | yes |
-| LVEF ≤ 40% | DeiT-Tiny | ΔAUROC | +0.08057 [+0.00439, +0.15893] | 0.0394 | 0.1105 | 0.73× | yes |
-| LVEF ≤ 40% | Vim-Tiny | ΔAP | +0.09281 [+0.02836, +0.18341] | 0.0396 | 0.1108 | 0.84× | yes |
-| LVEF ≤ 40% | Vim-Tiny | ΔAUROC | +0.08116 [+0.00453, +0.15838] | 0.0392 | 0.1100 | 0.74× | yes |
+| LVEF ≤ 40%† | NIH DenseNet121 | ΔAP | +0.11087 [+0.06603, +0.18826] | 0.0312 | 0.0874 | 1.27× | yes, on-file, CI validity under review† |
+| LVEF ≤ 40%† | NIH DenseNet121 | ΔAUROC | +0.16478 [+0.10419, +0.22563] | 0.0310 | 0.0868 | 1.90× | yes, on-file, CI validity under review† |
+| LVEF ≤ 40%† | ImageNet DenseNet121 | ΔAP | +0.12537 [+0.05973, +0.22716] | 0.0427 | 0.1197 | 1.05× | yes, on-file, CI validity under review† |
+| LVEF ≤ 40%† | ImageNet DenseNet121 | ΔAUROC | +0.12788 [+0.05731, +0.19795] | 0.0359 | 0.1005 | 1.27× | yes, on-file, CI validity under review† |
+| LVEF ≤ 40%† | DeiT-Tiny | ΔAP | +0.08727 [+0.02673, +0.18958] | 0.0415 | 0.1164 | 0.75× | yes, on-file, CI validity under review† |
+| LVEF ≤ 40%† | DeiT-Tiny | ΔAUROC | +0.08057 [+0.00439, +0.15893] | 0.0394 | 0.1105 | 0.73× | yes, on-file, CI validity under review† |
+| LVEF ≤ 40%† | Vim-Tiny | ΔAP | +0.09281 [+0.02836, +0.18341] | 0.0396 | 0.1108 | 0.84× | yes, on-file, CI validity under review† |
+| LVEF ≤ 40%† | Vim-Tiny | ΔAUROC | +0.08116 [+0.00453, +0.15838] | 0.0392 | 0.1100 | 0.74× | yes, on-file, CI validity under review† |
 | 48-h ward deterioration | Two NIH finding scores | ΔAP | −0.005 [−0.075, +0.056] | 0.0334 | 0.0936 | 0.05× | no |
 | 48-h ward deterioration | Two NIH finding scores | ΔAUROC | −0.001 [−0.074, +0.074] | 0.0378 | 0.1058 | 0.01× | no |
 | HF 30-day readmission | NIH global embedding (added) | ΔAP | −0.110 [−0.310, +0.003] | 0.0798 | 0.2237 | 0.49× | no |
@@ -47,14 +47,14 @@ These are not part of the five-endpoint readability ladder in A1. The pneumothor
 
 | Endpoint | Arm | Metric | Observed Δ [95% CI] | SE (implied) | MDE_80 | abs(Δ)/MDE_80 | CI excludes 0? |
 |---|---|---|---|---:|---:|---:|---|
-| LVEF ≤ 50% (sensitivity) | NIH DenseNet121 | ΔAP | +0.04059 [−0.00688, +0.11828] | 0.0319 | 0.0895 | 0.45× | no |
-| LVEF ≤ 50% (sensitivity) | NIH DenseNet121 | ΔAUROC | +0.03899 [−0.02503, +0.10273] | 0.0326 | 0.0913 | 0.43× | no |
-| LVEF ≤ 50% (sensitivity) | ImageNet DenseNet121 | ΔAP | +0.08731 [+0.02547, +0.16754] | 0.0362 | 0.1015 | 0.86× | yes |
-| LVEF ≤ 50% (sensitivity) | ImageNet DenseNet121 | ΔAUROC | +0.08246 [+0.01624, +0.14776] | 0.0336 | 0.0940 | 0.88× | yes |
-| LVEF ≤ 50% (sensitivity) | DeiT-Tiny | ΔAP | +0.03198 [−0.01804, +0.11083] | 0.0329 | 0.0921 | 0.35× | no |
-| LVEF ≤ 50% (sensitivity) | DeiT-Tiny | ΔAUROC | +0.01910 [−0.05199, +0.08960] | 0.0361 | 0.1012 | 0.19× | no |
-| LVEF ≤ 50% (sensitivity) | Vim-Tiny | ΔAP | +0.06846 [+0.00992, +0.14964] | 0.0356 | 0.0999 | 0.69× | yes |
-| LVEF ≤ 50% (sensitivity) | Vim-Tiny | ΔAUROC | +0.05827 [−0.00880, +0.13023] | 0.0355 | 0.0994 | 0.59× | no |
+| LVEF ≤ 50% (sensitivity)† | NIH DenseNet121 | ΔAP | +0.04059 [−0.00688, +0.11828] | 0.0319 | 0.0895 | 0.45× | yes, on-file, CI validity under review† |
+| LVEF ≤ 50% (sensitivity)† | NIH DenseNet121 | ΔAUROC | +0.03899 [−0.02503, +0.10273] | 0.0326 | 0.0913 | 0.43× | yes, on-file, CI validity under review† |
+| LVEF ≤ 50% (sensitivity)† | ImageNet DenseNet121 | ΔAP | +0.08731 [+0.02547, +0.16754] | 0.0362 | 0.1015 | 0.86× | yes, on-file, CI validity under review† |
+| LVEF ≤ 50% (sensitivity)† | ImageNet DenseNet121 | ΔAUROC | +0.08246 [+0.01624, +0.14776] | 0.0336 | 0.0940 | 0.88× | yes, on-file, CI validity under review† |
+| LVEF ≤ 50% (sensitivity)† | DeiT-Tiny | ΔAP | +0.03198 [−0.01804, +0.11083] | 0.0329 | 0.0921 | 0.35× | yes, on-file, CI validity under review† |
+| LVEF ≤ 50% (sensitivity)† | DeiT-Tiny | ΔAUROC | +0.01910 [−0.05199, +0.08960] | 0.0361 | 0.1012 | 0.19× | yes, on-file, CI validity under review† |
+| LVEF ≤ 50% (sensitivity)† | Vim-Tiny | ΔAP | +0.06846 [+0.00992, +0.14964] | 0.0356 | 0.0999 | 0.69× | yes, on-file, CI validity under review† |
+| LVEF ≤ 50% (sensitivity)† | Vim-Tiny | ΔAUROC | +0.05827 [−0.00880, +0.13023] | 0.0355 | 0.0994 | 0.59× | yes, on-file, CI validity under review† |
 | Pneumothorax (balanced pilot) | NIH DenseNet121 | ΔAP | +0.056 [−0.080, +0.237] | 0.0809 | 0.2266 | 0.25× | no |
 | Pneumothorax (balanced pilot) | NIH DenseNet121 | ΔAUROC | +0.045 [−0.161, +0.242] | 0.1028 | 0.2880 | 0.16× | no |
 
@@ -69,7 +69,7 @@ The primary 48-h ward comparison has 198 test admissions and 26 events. Its obse
 | ΔAUROC | 0.05 | 4.48× | 117 | 887 |
 | ΔAUROC | 0.03 | 12.43× | 324 | 2,462 |
 
-**Reading the table.** All 24 paired intervals of the three current-image endpoints exclude zero. For edema and effusion, abs(Δ)/MDE_80 ranges 2.13–3.45×, so the observed effects are roughly 2–3.5× the smallest effect these test sets could detect. For LVEF ≤ 40%, abs(Δ)/MDE_80 ranges 0.73–1.90×: every interval still excludes zero, but several point estimates sit close to the detection threshold. In the 48-h ward comparison, abs(Δ)/MDE_80 is only 0.05× for AP and 0.01× for AUROC: the intervals are consistent with a true AP gain as large as +0.056 and a loss as large as −0.075, and the test is underpowered for the small effects a two-score addition might plausibly produce. In HF 30-day readmission, the two-score MDE_80 is 0.012, whereas the global-embedding MDE_80 is 0.194–0.224: the score comparison is precise enough to exclude anything but tiny effects, while the global-embedding comparison is not.
+**Reading the table.** All 16 paired intervals of the two finding endpoints (edema and effusion) exclude zero. LVEF ≤ 40% is **provisional** (**on-file, CI validity under review**) and is excluded from confirmed CI counts. For edema and effusion, abs(Δ)/MDE_80 ranges 2.13–3.45×, so the observed effects are roughly 2–3.5× the smallest effect these test sets could detect. For LVEF ≤ 40%, on-file abs(Δ)/MDE_80 ranges 0.73–1.90× and the on-file intervals exclude zero, but several point estimates sit close to the detection threshold and the intervals must be recomputed with fold-internal scaling and multiplicity-weighted cluster bootstrap before they are cited as evidence. In the 48-h ward comparison, abs(Δ)/MDE_80 is only 0.05× for AP and 0.01× for AUROC: the intervals are consistent with a true AP gain as large as +0.056 and a loss as large as −0.075, and the test is underpowered for the small effects a two-score addition might plausibly produce. In HF 30-day readmission, the two-score MDE_80 is 0.012, whereas the global-embedding MDE_80 is 0.194–0.224: the score comparison is precise enough to exclude anything but tiny effects, while the global-embedding comparison is not.
 
 **Assumptions and limits.** The inversion treats each percentile bootstrap interval as a symmetric normal interval; skew, small event counts, and patient clustering can make MDE_80 approximate. The extrapolation additionally assumes that event fraction, model calibration, and cluster structure stay fixed as the cohort grows. It is a sample-size heuristic, not a prospective power analysis.
 

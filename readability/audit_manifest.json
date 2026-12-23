@@ -59,7 +59,9 @@
       "strings": [
         "| 肺水肿（82／88） | 0.528 → 0.856 | 0.583 → 0.861 | +0.328 [+0.255, +0.408] | +0.278 [+0.209, +0.343] |",
         "| 胸腔积液（166／90） | 0.669 → 0.883 | 0.543 → 0.814 | +0.215 [+0.161, +0.266] | +0.270 [+0.201, +0.334] |",
-        "| NIH DenseNet121 | 0.856 | 0.883 |"
+        "| NIH DenseNet121 | 0.856 | 0.883 |",
+        "on-file, CI validity under review",
+        "[48:272, 48:272]"
       ]
     },
     {
@@ -76,7 +78,9 @@
         "pleural effusion 0.883 vs 0.669",
         "four encoders 0.789–0.916",
         "AP 在 0.789–0.916",
-        "水肿 +0.328 [+0.255, +0.408]，积液 +0.215 [+0.161, +0.266]"
+        "水肿 +0.328 [+0.255, +0.408]，积液 +0.215 [+0.161, +0.266]",
+        "on-file, CI validity under review",
+        "[48:272, 48:272]"
       ]
     },
     {
@@ -90,6 +94,37 @@
       "strings": [
         "0.883\\\\$+0.215\\,[0.161,0.266]$",
         "0.814\\\\$+0.270\\,[0.201,0.334]$"
+      ]
+    },
+    {
+      "file": "LVEF-FINDINGS.md",
+      "strings": [
+        "on-file, CI validity under review"
+      ]
+    },
+    {
+      "file": "readability/README.md",
+      "strings": [
+        "on-file, CI validity under review"
+      ]
+    },
+    {
+      "file": "lvef/README.md",
+      "strings": [
+        "on-file, CI validity under review",
+        "lvef/eval_lvef.py lvef_in 40"
+      ]
+    },
+    {
+      "file": "readability/results/mde_table.md",
+      "strings": [
+        "on-file, CI validity under review"
+      ]
+    },
+    {
+      "file": "readability/results/headroom_table.md",
+      "strings": [
+        "on-file, CI validity under review"
       ]
     }
   ],
@@ -149,6 +184,13 @@
       "before": "水肿 +0.328 [+0.255, +0.407]，积液 +0.215 [+0.162, +0.267]",
       "after": "水肿 +0.328 [+0.255, +0.408]，积液 +0.215 [+0.161, +0.266]",
       "reason": "与主表未舍入配对区间对齐。"
+    },
+    {
+      "file": "COLLAB.md",
+      "location": "§3.1 训练集计数备注与 benchmark provenance",
+      "before": "把 717/795（水肿）与 1,408/788（积液）写成所见 benchmark 的训练集明确标签计数",
+      "after": "说明二者是病房队列内部评分训练计数（REPORT §2.4，3,950 训练住院上的无投照位图像探针）；benchmark train/val 明确标签计数留待 T0 从 findings.npz 聚合核对，并新增固定 provenance 段",
+      "reason": "CodeBuddy 核验意见第 1 点：REPORT.md 第 93 行计数属于病房风险队列内部探针，非所见 benchmark 队列。"
     }
   ],
   "rounding_notes": [

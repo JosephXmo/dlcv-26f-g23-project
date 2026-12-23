@@ -47,6 +47,20 @@ def ci_excludes_zero(ci: list[float]) -> bool:
     return ci[0] > 0 or ci[1] < 0
 
 
+REVIEW_STATUS_UNDER_REVIEW = "on_file_ci_validity_under_review"
+REVIEW_BADGE = "on-file, CI validity under review"
+
+
+def is_provisional(endpoint: dict) -> bool:
+    """True when an endpoint's on-file CIs are under methodological review."""
+    return endpoint.get("review_status") == REVIEW_STATUS_UNDER_REVIEW
+
+
+def label_with_flag(endpoint: dict) -> str:
+    """Endpoint label with a dagger for provisional rows."""
+    return f"{endpoint['label']}\u2020" if is_provisional(endpoint) else endpoint["label"]
+
+
 def fmt_plain(value: float, decimals: int = 3) -> str:
     """Unsigned fixed-point value with a Unicode minus for negatives."""
     text = f"{value:.{decimals}f}"
