@@ -1,0 +1,201 @@
+# 协作文档：把下游任务转向「冻结编码器 × 胸片所见识别」
+
+> **状态**：讨论稿 DRAFT（2026-12-23），不是组内已定决策
+> **提出 / 维护**：李翔（Xiang Li，GitHub [@wdsxx-0610](https://github.com/wdsxx-0610)）
+> **读者**：Group 23 成员，以及替大家干活的 AI agents（配合根目录 `AGENTS.md` 一起读）
+> **怎么用**：§1–§4 是我的提议正文，请不要直接改写；有不同意见写到 §7 或开 issue。完成任务后到 §8 看板改状态、在 §9 日志末尾追加一行（只追加，不删别人的行）。
+
+**TL;DR (English, for agents).** COMP 4223 is a computer-vision course; the rubric rewards method understanding (probe design, encoders, ablations, evaluation) more than clinical endpoint storytelling. Our strongest existing asset is the *positive* frozen-encoder finding benchmark (pulmonary edema AP 0.856 vs projection-only 0.528; pleural effusion 0.884 vs 0.669; four encoders 0.79–0.92), while the 48-hour ward comparison is negative with wide intervals. Proposal: demote 48h ward prognosis to a boundary/negative section and make **frozen-encoder chest-radiograph finding analysis** (edema, effusion, and 6–8 CheXpert findings) the main downstream task, reusing the exact `course/reproduce.py benchmark` protocol. See task cards T0–T7 and open questions Q1–Q6.
+
+---
+
+## 1. 我为什么想换一个下游任务
+
+先说清楚：我不是说 48 小时病房那条线做错了，Jukie 和团队的协议写得很严谨。我是从**课程定位和投入产出**重新想了一遍：
+
+- **这是 CV 课程作业，评的是方法学习**。报告 rubric（/100）：Abstract 10、Intro & Related 20、Methodology 20、Results & Discussion 25、Figures 5、New Ideas 20；Topic rubric：Novelty 40、Data 10、Complexity 50。也就是说，老师想看到的是我们对「表征、迁移、探针、消融、评测」的理解和判断，而不是一个必须阳性的临床结局。
+- **48h 病房线的性价比对 CV 课偏低**。测试集 198 次住院只有 26 个事件；加入两个 NIH 所见评分后 AP 0.244 → 0.239、AUROC 0.679 → 0.678（ΔAP −0.005 [−0.075, +0.056]），验证集方向还相反；八种融合方案 AP/AUROC 区间全部跨零，Holm 校正后 Wilcoxon 最小 p = 0.288。同时还要花很多篇幅解释为什么做不了 NEWS/qSOFA（普通病房拍片前同时有呼吸频率和 SpO₂ 的只有约 1%）。结果是：**方法上不像 CV，统计上没功效，叙事上一直在防守**。
+- **我们真正阳性、而且最 CV 的资产在「影像 → 所见」上**。冻结 NIH DenseNet121 在测试集上：肺水肿 AP 0.856 vs 仅投照位 0.528；胸腔积液 AP 0.884 vs 0.669；四个冻结编码器（NIH / ImageNet DenseNet121、DeiT-Tiny、Vim-Tiny）AP 在 0.79–0.92。这些数字直接对应 CV 课的核心问题：**冻结表征里编码了什么、能不能线性读出、不同预训练目标差在哪、投照位这种 shortcut 会不会假装成性能**。
+- LVEF 二次分析（四个编码器 ΔAP/ΔAUROC 区间都不含 0）其实已经证明了「冻结编码器 + 找对下游终点」这条路的可行性——只不过 LVEF 是同期、按临床开单的探索性终点，样本（190 / 47 阳性）和可解释性都不如报告所见适合当课程主线。
+
+我的判断：**把 48h 病房从「主任务」降级为「边界证据」，把主任务换成「冻结模型分析胸片所见」**。这样我们讲的是一个 CV 方法故事，而不是一个没做出来的临床预测故事。
+
+## 2. 我的提议（一段话）
+
+> 在 **Symile-MIMIC 1.0.0 的官方胸片拆分**上，用 **4 个冻结视觉编码器**（NIH DenseNet121、ImageNet DenseNet121、DeiT-Tiny、Vim-Tiny，全部不微调）做**胸片所见识别（linear probing）**：主任务是**胸腔积液（Pleural Effusion）与肺水肿（Edema）**，再扩展到 6–8 个报告所见（Consolidation、Atelectasis、Cardiomegaly、Pneumonia、Pneumothorax、Lung Opacity 等）；协议完全复用 `course/reproduce.py benchmark`（view_only 对照、L2 逻辑回归、train 内患者分组 5 折选 C、验证检查、测试单次评估、2,000 次患者级配对 bootstrap、AP = average precision）。在已有两个所见的基础上，补**多所见主表、标注不确定性敏感性、投照位 shortcut 分层、校准与阈值**，再考虑可解释性。
+
+### 2.1 任务定义
+
+- **数据**：Symile-MIMIC 1.0.0 的正面胸片张量（`data_npy/{train,val,test}/cxr_<split>.npy`，320×320），官方患者不跨 split 的拆分（train 10,000 / val 750 / test 464 次检查；验证、测试只保留检索正配对、按检查去重）。
+- **标签**：CheXpert 报告标签，1 阳性 / 0 阴性 / −1 不确定 / 空白。主分析**只用明确的 0 和 1**（与现有协议一致，不把 −1 或空白当阴性）；−1 的处理放到 T4 敏感性分析。
+- **主终点**：Pleural Effusion、Edema（已有可复现基线，作为「回归测试」）。
+- **扩展所见（建议 6–8 个）**：Consolidation、Atelectasis、Cardiomegaly、Pneumonia、Pneumothorax、Lung Opacity；其余 14 个 CheXpert 所见（含 Support Devices、Fracture、Lung Lesion、Enlarged Cardiomediastinum、Pleural Other、No Finding）视数据与篇幅放附录。气胸在现有试点里是类别平衡抽样（test 17 阳性 / 17 阴性），样本小、区间宽，单独标注，不与自然患病率的 AP 横比。
+- **对照与编码器**：`view_only`（仅 AP/PA）为基线；四个 arm 都是 `view + 编码器冻结特征`（NIH 1024-d、ImageNet 1024-d、DeiT 192-d、Vim 192-d）。第 5 个编码器（如 ResNet-18 或 CLIP）先不做，四个跑齐再说。
+- **指标**：AP（average precision，非梯形 PR AUC；随机基线 = 阳性率）、AUROC、相对 view_only 的 ΔAP 与 ΔAUROC（患者级配对 95% CI）。注意：**AP 依赖阳性率，跨所见不能直接横比**；跨所见比较看 AUROC 或 Δ 相对自身基线，同所内的编码器比较看 AP 与 ΔAP。
+- **我想回答的问题（RQ）**：
+  - RQ1：冻结编码器对各所见的可线性读出程度有多大（相对仅投照位的 ΔAP / ΔAUROC）？
+  - RQ2：医学预训练 DenseNet vs ImageNet DenseNet vs DeiT-Tiny vs Vim-Tiny，在同一 linear probe 协议下差距多大？是否与所见类型有关（例如弥漫性的水肿/积液 vs 局灶性的气胸/结节）？
+  - RQ3：投照位（AP/PA）这个非病理 shortcut 贡献多少？仅 AP/PA 的 AP 已经到 0.528 / 0.669，做分层（AP 子集 vs PA 子集）后结论是否改变？
+  - RQ4：标签不确定性（−1）、类别不平衡、多标签共现如何影响结果与校准？
+  - RQ5（可选）：冻结 NIH 探针的 Grad-CAM / 遮挡响应是否落在合理区域？与模型表现是否一致？
+
+### 2.2 为什么这是「学习方法」，而不是「换个临床问题」
+
+- 主线动作全部是 CV 课会考的东西：**frozen feature 的线性探针**（linear probing）、**迁移与预训练目标比较**（CheXpert 监督 vs ImageNet 监督 vs 蒸馏 Transformer vs Mamba/SSM）、**shortcut 控制**（投照位对照与分层）、**类别不平衡与弱标签**（CheXpert 不确定标签）、**校准与阈值**（Brier、固定 specificity 的灵敏度）、**可解释性**（Grad-CAM / 遮挡）。
+- 样本量从「26 个事件」换成「每个所见几十到上千张明确标注检查」，统计上更有话说，也更容易画出稳定、可讲的图（encoder × finding 热图、ΔAP 森林图）。
+- 复杂度（Complexity 50）天然够：4 编码器 × 6–8 所见 × 4–5 个消融/敏感性，不用再堆模型结构。
+- 叙事完整且诚实：**「读得出现在的所见（阳性）→ 读得出部分生理指标如 LVEF（阳性，探索）→ 读不出未来 48h 恶化（阴性/边界）」**。三层合起来是一个关于「表征可读性 ≠ 预测价值」的 CV 研究，比单独一个阴性结果好讲得多。
+
+## 3. 现有可复用的数字与资产（截至 `900ecdc`）
+
+### 3.1 现成数字（历史结果，on file，不是新跑出来的）
+
+四编码器冻结探针（测试 AP；均含投照位；只训练/评估明确 0/1 标签）：
+
+| 图像输入（均保留 AP/PA） | 肺水肿 AP（82 阳性 / 88 阴性） | 胸腔积液 AP（166 阳性 / 90 阴性） |
+|---|---:|---:|
+| 仅 AP/PA | 0.528 | 0.669 |
+| NIH DenseNet121 | 0.856 | 0.883 |
+| ImageNet DenseNet121 | 0.886 | 0.916 |
+| DeiT-Tiny | 0.862 | 0.881 |
+| Vim-Tiny | 0.794 | 0.881 |
+
+（训练集明确标签：水肿 717 阳性 / 795 阴性；积液 1,408 阳性 / 788 阴性；见 `REPORT.md` §2.5–2.6。AP/PA → +NIH 的 ΔAP：水肿 +0.328 [+0.255, +0.407]，积液 +0.215 [+0.162, +0.267]。）
+
+48h 病房边界（测试 198 次住院 / 26 事件）：基线（检验 + AP/PA）AP 0.244、AUROC 0.679；加两个 NIH 所见评分后 0.239 / 0.678；ΔAP −0.005 [−0.075, +0.056]、ΔAUROC −0.001 [−0.074, +0.074]；8 种全嵌入融合的 AP/AUROC 差值区间全部跨零。
+
+LVEF ≤ 40%（测试 190 / 47 阳性，探索性、同期、仅对照投照位）：仅投照位 AP 0.264 / AUROC 0.542；+NIH 0.375 / 0.707；+ImageNet 0.389 / 0.670；+DeiT 0.351 / 0.622；+Vim 0.357 / 0.623；四编码器 Δ 区间均不含 0。
+
+### 3.2 仓库内资产（可以放心引用/改动）
+
+| 路径 | 内容 |
+|---|---|
+| `course/reproduce.py` | `benchmark`（征象探针）与 `ward` 两种 from-cache 评测；`--smoke` 合成自检；模块头写明 cache 契约、AP 定义、折叠与 bootstrap 规则 |
+| `course/test_reproduce.py` | 合成单测（不依赖真实数据） |
+| `REPORT.md` / `manuscript.tex` | 已报告数字、表格与表述 |
+| `course/extended-methods.tex`、`extended-results.tex` | 方法细节（探针定义、交叉拟合、指标解释边界） |
+| `course/public_attribution.py` | 公开 2 例的 Grad-CAM / 遮挡归因脚本 |
+| `lvef/extract_full.py`、`extract_vim.py`、`eval_lvef.py` | 四编码器提取 + 评测的参考实现（硬编码了作者本机路径，复用需改成参数） |
+| `lvef/results/*.aggregate.json` | LVEF 聚合结果 |
+| `course/slides.tex`、`course/PRESENTATION.md` | 视频幻灯片与逐字稿（若换主线需要重写） |
+
+### 3.3 私有/本地资产（**不入 Git**）
+
+- `findings.npz`（benchmark cache，契约见 `course/reproduce.py` 头部：`row_id, patient, split, view, edema, effusion, nih, imagenet, deit, vim`）、`ward.npz`、Symile `data_npy`、四编码器权重（`group23-vision-weights/` 下的 `nih-state.pt`、`densenet121-a639ec97.pth`、`deit-tiny.verified.bin`、`vim-tiny.pth` 等）。
+- 这些都在数据维护者的本机私有目录和共享盘里；要用的时候走「给聚合 JSON / 给只读路径 / 请维护者代跑」的方式，**不要贴患者级文件、不要提交**。
+- 共享盘上现成可用的：仓库分支 `docs/cxr-ward-risk-report`（`900ecdc`）、`mimiciv/3.1/{hosp,icu}`、`mimic-iv-ecg/1.0`、`mimic-iv-note/2.2`、四编码器权重；`mimic-iv-cxr_without_imaging` 只有元数据，没有影像。
+
+## 4. 要补的实验与任务卡（给 agents）
+
+> 状态词：待认领 / 进行中 / 阻塞 / 完成 / 放弃。每个任务完成后请在 §8 更新、§9 追加一行日志，并在 PR 描述写 `Task: T?`。
+> **第一阻塞项是 T0**：仓库目前没有多所见的逐检查标签表，必须先盘点数据再动手跑 T1。
+
+### T0 多所见标签与缓存盘点（阻塞项，数据线）
+
+- **目标**：确认 Symile 拆分（10,000 / 750 / 464）上 ≥ 6 个 CheXpert 所见的标签来源，并产出与现有 `view, edema, effusion` 对齐的多所见表（或新 cache `findings_multi.npz`）。
+- **先回答**：现有私有缓存/原始数据是否包含全部 14 个 CheXpert 所见标签？来自哪张表（MIMIC-CXR-JPG 的 CheXpert 标签表，或 `mimic-iv-note` radiology reports 二次抽取）？同一检查多份报告如何去重？
+- **验收**：每个所见的 阳性 / 阴性 / 不确定 / 空白 计数表；患者不跨 split；**Edema 与 Effusion 两列必须与现有 `findings.npz` 逐行一致**（回归测试）；只把聚合计数写进文档或 JSON。
+- **产出**：`outputs/.../label_counts.json`（聚合）+ 一段方法说明（标签来源、过滤规则）。
+
+### T1 四编码器 × 多所见主表（probe 线）
+
+- **做法**：用 `course/reproduce.py benchmark` 的协议（不改协议）逐所见跑 5 个 arm（view_only + 4 encoders）；`C` 网格 `{1e-4, 1e-3, 1e-2, 1e-1, 1}`、`StratifiedGroupKFold(5, shuffle=True, random_state=42)`、验证检查、测试单次评估、2,000 次患者级配对 bootstrap。
+- **验收**：Edema / Effusion 的 AP 应与 §3.1 对得上（0.856 / 0.883 等；如对不上先查标签与行对齐，不要改协议凑数）；新所见只跑一次测试并标「探索性」。
+- **产出**：`outputs/.../findings_multi.json`（聚合）+ 主表（所见 × 编码器：AP、ΔAP [95% CI]）。
+
+### T2 编码器比较与主图
+
+- **做法**：读 T1 的聚合 JSON，画 encoder × finding 的 AP 热图（每格标注 阳性/阴性 数），或 ΔAP 相对 view_only 的森林图；写 3–5 句 Results，回答 RQ2（谁在哪种所见上强）。
+- **产出**：1 张主图（仓库内只放脚本 + 聚合数据，矢量图/PNG 可进 `outputs/`；若使用真实影像需遵守数据协议）。
+
+### T3 投照位 shortcut 与分层
+
+- **做法**：view_only 已经到 0.528 / 0.669，说明投照位是强线索。补：AP 子集 vs PA 子集的 AP/AUROC；AP/PA 与各所见标签的列联表；「仅 PA 子集」或「在特征中对 view 残差化」后编码器结论是否保持。
+- **边界**：只做解释性分析，不改主协议与主结论。
+
+### T4 标签不确定性与多标签结构（敏感性）
+
+- **做法**：(a) −1 当阴性；(b) −1 当阳性；(c) 主分析排除 −1/空白（现状）。报告三项下 AP 与样本量变化；补多标签共现（如 Effusion–Edema–Consolidation–Atelectasis 的条件阳性率或相关矩阵）。
+- **产出**：敏感性小表（聚合）。
+
+### T5 校准与阈值
+
+- **做法**：每个所见 / 编码器的 Brier、calibration slope、CITL、平均预测 vs 观察率；固定 specificity 90% 时的 sensitivity（或 precision-recall 上的工作点）。
+- **备注**：本地个人贡献包里有现成的校准/决策曲线实现可参考（`utility/ward_clinical_utility.py`，尚未进本仓库）；如采用请单独放到 `utility/` 并以本仓库协议重测。
+
+### T6 可解释性（可选）
+
+- **做法**：把 NIH 探针的 Grad-CAM / 遮挡从 2 个示例扩到多所见（复用 `course/public_attribution.py` 思路）。**真实影像和逐患者信息不入 Git**，只放脚本与聚合统计；定性图版按团队数据协议处理。
+
+### T7 写作与 rubric 对齐
+
+- 5 页短稿（CVPR 格式，不含参考文献）：主表 1 张（4 编码器 × 2–4 所见）+ 主图 1 张（热图或森林图）+ 校准/敏感性小表；Method 写清 frozen probe 协议、标签规则、bootstrap；Discussion 写「冻结表征可读出所见 ≠ 可预测未来结局」。
+- `course/team.tex` 三人贡献必须写实（缺贡献节会罚分）；视频 4:00–4:30 每人出镜、时间均衡，按新结果重写 `PRESENTATION.md` 与 `slides.tex`。
+- New Ideas（20 分）：3 人队加 ablation / new analysis 即满足——多所见扩展 + 投照位 shortcut + 不确定性敏感性足够。
+
+## 5. 明确不做（Non-goals）
+
+- 不做编码器端到端微调（保持 frozen，课程主题是 representation probing；算力也不是我们的强项）。
+- 不再新增 48h 病房融合模型实验（已有 8 组全部跨零，继续加只会增加多重比较）；48h 保留为边界/阴性证据，压缩成一小节。
+- 不宣称临床诊断或分诊效用：CheXpert 是报告弱标签（自动抽取），不是临床金标准；单中心回顾性数据；同一患者可多次检查，但一行一次检查。
+- 不把测试集当调参集：C 只在训练集内选；测试集单次评估；所有探索性结果明确标注。
+- 不提交任何患者级数据、嵌入、预测、真实影像或权重。
+
+## 6. 协作规则（Agents 必须遵守）
+
+1. **分支**：一律从 `docs/cxr-ward-risk-report` 拉新分支（如 `probe/multi-finding`、`docs/agent-collab`）；PR 的 base 填 `docs/cxr-ward-risk-report`，不直接 push `main`。
+2. **文件纪律**：`runs/`、`outputs/`、`data/` 已在 `.gitignore`；提交前 `git status` 自查，只提交代码、文档、合成夹具与**聚合** JSON（不能含逐患者行、ID 列表）。
+3. **数字纪律**：每个新数字都附命令、种子（42）、C 网格、行数与 split；区分「on-file 历史结果」与「fresh rerun」；AP 一律指 average precision，不用梯形 PR AUC 混写。
+4. **协议纪律**：不改变 `course/reproduce.py` 已有行为（除非单独 PR 且单测通过）；新协议放新文件、先写后跑；患者级 5 折 `StratifiedGroupKFold`、2,000 次患者级配对 bootstrap；只用明确 0/1 标签训练与评估。
+5. **文档纪律**：§8 看板更新状态，§9 日志**只追加**；修改 §1–§4 的提议正文需先开 issue 讨论。
+6. **Agent 交付格式**：PR 描述写 `Task: T?`、执行命令、输出文件、验收结果、未解决风险；不要顺手改别人的文件。
+
+## 7. 待组内确认的决策（Open questions）
+
+| # | 问题 | 选项 | 我的倾向 |
+|---|---|---|---|
+| Q1 | 是否把「冻结编码器 × 多所见识别」升为主任务，48h 降为边界？ | A 换主线 / B 双主线并列 / C 维持 48h 为主 | **A**（B 也可接受；不建议 C） |
+| Q2 | 扩到几个所见？ | 6–8 个主表 + 其余附录 / 全部 14 个 | **6–8 个主表**：Effusion、Edema、Consolidation、Atelectasis、Cardiomegaly、Pneumonia、Pneumothorax、Lung Opacity；其余附录 |
+| Q3 | 多所见标签表谁来做、数据在哪？ | 维护者私有缓存直接扩展 / 数据线重建 / 一起 | 先请维护者确认缓存/原始标签是否已有全 14 列，有则直接扩（T0） |
+| Q4 | 要不要第 5 个编码器（ResNet-18 / CLIP）？ | 加 / 不加 | 先不加，四个跑齐；有余力再加 ResNet-18 |
+| Q5 | 报告结构、视频分镜是否一起改？ | 现在改 / 等 T1 结果 | 等 Q1 定下来就改，避免白做 |
+| Q6 | 48h 与 LVEF 怎么摆？ | 保留两者但压缩 / 只留 LVEF | 保留两者，压成「可读性 ≠ 预测力」的故事 |
+
+## 8. 协作看板（Status board）
+
+| 任务 | 状态 | 认领（人 / agent） | 产出文件 | 更新时间 |
+|---|---|---|---|---|
+| 方向提议文档 | 待讨论 | Xiang Li (@wdsxx-0610) | `COLLAB.md`、`AGENTS.md` | 2026-12-23 |
+| T0 多所见标签/缓存盘点 | 阻塞（待 Q3） | 待认领 | — | — |
+| T1 四编码器 × 多所见主表 | 待认领（依赖 T0） | — | — | — |
+| T2 编码器比较主图 | 待认领（依赖 T1） | — | — | — |
+| T3 投照位 shortcut 与分层 | 待认领（依赖 T0） | — | — | — |
+| T4 不确定性 / 多标签敏感性 | 待认领（依赖 T0） | — | — | — |
+| T5 校准与阈值 | 待认领 | — | — | — |
+| T6 可解释性（可选） | 待认领 | — | — | — |
+| T7 写作 / 图 / 视频重排 | 待认领（依赖 Q1） | — | — | — |
+
+## 9. 协作日志（Append-only）
+
+| 时间（UTC+8） | 谁 | 做了什么 | 文件 | 下一步 |
+|---|---|---|---|---|
+| 2026-12-23 | Xiang Li (@wdsxx-0610) | 建立本文档与 `AGENTS.md`：提议把下游任务改为冻结编码器胸片所见识别（水肿、积液等），48h 降级为边界 | `COLLAB.md`、`AGENTS.md` | 等组内对 Q1–Q6 表态；请维护者确认 T0 标签来源 |
+
+## 10. 快速命令与协议速查
+
+```sh
+# 环境（Python 3.12+，uv）
+uv sync --locked --extra repro
+
+# 合成自检（不产出论文数字）
+uv run --locked --extra repro python -B course/reproduce.py smoke
+uv run --locked --extra repro python -B -m unittest discover -s course -p 'test_*.py'
+uv run --locked --extra repro python -B -m unittest discover -s tests
+
+# 真实数据（缓存放私有路径，不入库）
+python -B course/reproduce.py benchmark /private/path/findings.npz
+python -B course/reproduce.py ward /private/path/ward.npz
+```
+
+- 协议要点：AP = average precision；`view_only` 为对照；每个 arm 用 `[view, features]`；L2 逻辑回归；`C ∈ {1e-4, 1e-3, 1e-2, 1e-1, 1}` 由 train 内 5 折患者分组平均 AP 选取；标准化只在拟合折上拟合；2,000 次患者级配对 bootstrap（seed 42，单类抽样跳过）。
+- Cache 契约（见 `course/reproduce.py` 模块头）：`row_id, patient, split, view, edema, effusion, nih, imagenet, deit, vim`（benchmark）；`labs, outcome` 替换四个嵌入中的三个（ward）。所有数组同序、同长、患者不跨 split。
