@@ -22,7 +22,7 @@
 
 **Main Outcomes and Measures** First ICU transfer or in-hospital death after imaging and within 48 hours, with observation ending at discharge. Performance was measured by average precision (AP) and area under the receiver operating characteristic curve (AUROC), with paired patient-bootstrap confidence intervals for differences. Separate image-level tasks used explicit positive and negative report-derived labels.
 
-**Results** The training, validation, and test sets included 3,950, 310, and 198 admissions, respectively. In the test set (26 events [13.1%]), NIH embeddings alone yielded AP of 0.234 and AUROC of 0.659 vs 0.131 and 0.500 for a constant predictor. AP was 0.234 for the structured model, 0.211 with added ImageNet embeddings, and 0.230 with added NIH embeddings; AUROC was 0.662, 0.653, and 0.672, respectively. Adding NIH embeddings changed AP by −0.004 (95% CI, −0.128 to 0.146) and AUROC by 0.009 (95% CI, −0.097 to 0.122). In image-level analyses, adding NIH embeddings to projection increased AP from 0.528 to 0.856 for edema and from 0.669 to 0.884 for pleural effusion.
+**Results** The training, validation, and test sets included 3,950, 310, and 198 admissions, respectively. In the test set (26 events [13.1%]), NIH embeddings alone yielded AP of 0.234 and AUROC of 0.659 vs 0.131 and 0.500 for a constant predictor. AP was 0.234 for the structured model, 0.211 with added ImageNet embeddings, and 0.230 with added NIH embeddings; AUROC was 0.662, 0.653, and 0.672, respectively. Adding NIH embeddings changed AP by −0.004 (95% CI, −0.128 to 0.146) and AUROC by 0.009 (95% CI, −0.097 to 0.122). In image-level analyses, adding NIH embeddings to projection increased AP from 0.528 to 0.856 for edema and from 0.669 to 0.883 for pleural effusion.
 
 **Conclusions and Relevance** Frozen chest radiograph embeddings captured signal for selected report-derived findings and discriminated ward events better than a constant predictor. This exploratory analysis did not establish incremental prognostic value over the available structured inputs; the intervals were wide and the test set was reused.
 
@@ -99,8 +99,8 @@ The NIH embeddings improved classification of report-derived edema and pleural e
 
 | Finding (positive/negative images) | AP: projection / + NIH | AUROC: projection / + NIH | AP difference (95% CI) | AUROC difference (95% CI) |
 |---|---|---|---|---|
-| Edema (82/88) | 0.528 / 0.856 | 0.583 / 0.861 | 0.328 (0.255 to 0.407) | 0.278 (0.209 to 0.342) |
-| Pleural effusion (166/90) | 0.669 / 0.884 | 0.543 / 0.814 | 0.215 (0.162 to 0.267) | 0.271 (0.201 to 0.334) |
+| Edema (82/88) | 0.528 / 0.856 | 0.583 / 0.861 | 0.328 (0.255 to 0.408) | 0.278 (0.209 to 0.343) |
+| Pleural effusion (166/90) | 0.669 / 0.883 | 0.543 / 0.814 | 0.215 (0.161 to 0.266) | 0.270 (0.201 to 0.334) |
 | Pneumothorax (17/17; balanced sample) | 0.518 / 0.574 | 0.529 / 0.574 | 0.056 (−0.080 to 0.237) | 0.045 (−0.161 to 0.242) |
 
 The samples differ by finding and are not the 198-admission prognosis test set. Differences compare projection plus NIH embeddings with projection alone on the same images for each finding.

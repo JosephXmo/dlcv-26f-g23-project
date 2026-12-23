@@ -40,6 +40,7 @@ finding analysis** (pulmonary edema, pleural effusion, and 6–8 CheXpert findin
 | `course/extended-methods.tex`, `extended-results.tex` | Protocol details and metric caveats |
 | `REPORT.md`, `manuscript.tex` | Reported numbers and wording |
 | `lvef/` | Four frozen encoders extraction + LVEF secondary analysis (paths are author-local) |
+| `readability/` | A1–A4 zero-new-data analyses: readability ladder figure, MDE, headroom, canonical numbers and numeric audit (`README.md`); run the scripts after any number change |
 | `cxr_warning/` | Prototype cohort/feature/training pipeline |
 | `tests/`, `course/test_reproduce.py` | Synthetic unit tests |
 

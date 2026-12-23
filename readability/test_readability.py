@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Unit tests for the zero-new-data readability analyses (standard library only).
+
+Run from the repository root:
+    python3 -B -m unittest discover -s readability -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import audit_a4
+import derive_metrics
+import common
+
+
+class TestRegistryAndAudit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = common.load_source_numbers()
+        with (common.HERE / "audit_manifest.json").open(encoding="utf-8") as handle:
+            cls.manifest = json.load(handle)
+
+    def test_primary_endpoints_are_five(self) -> None:
+        primary = common.primary_endpoints(self.source)
+        self.assertEqual(len(primary), 5)
+        self.assertEqual([e["order"] for e in primary], [1, 2, 3, 4, 5])
+
+    def test_arithmetic_consistency(self) -> None:
+        checks, failures = audit_a4.check_arithmetic(self.source)
+        self.assertEqual(len(checks), 40)
+        self.assertEqual(failures, [], f"arithmetic failures: {failures}")
+
+    def test_lvef_json_matches_registry(self) -> None:
+        checks, failures = audit_a4.check_lvef_json(self.source, common.REPO_ROOT)
+        self.assertGreater(len(checks), 40)
+        self.assertEqual(failures, [], f"LVEF JSON failures: {failures}")
+
+    def test_documents_have_no_stale_strings_or_missing_canonical(self) -> None:
+        stale, missing = audit_a4.check_text(common.REPO_ROOT, self.manifest)
+        self.assertEqual(stale, [], f"stale strings: {stale}")
+        self.assertEqual(missing, [], f"missing required strings: {missing}")
+
+    def test_zero_884_is_not_in_scanned_documents(self) -> None:
+        # Guard against a false PASS if scan_files were accidentally emptied.
+        self.assertIn("REPORT.md", self.manifest["scan_files"])
+        self.assertIn("COLLAB.md", self.manifest["scan_files"])
+        report_text = (common.REPO_ROOT / "REPORT.md").read_text(encoding="utf-8")
+        self.assertNotIn("0.884", report_text)
+        self.assertIn("0.883", report_text)
+
+
+class TestDerivedMetrics(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = common.load_source_numbers()
+
+    def test_mde_formula_on_ward_ap(self) -> None:
+        derived = derive_metrics.mde_from_ci([-0.075, 0.056])
+        self.assertAlmostEqual(derived["ci_width"], 0.131, places=12)
+        self.assertAlmostEqual(derived["se"], 0.131 / (2 * common.Z_ALPHA), places=12)
+        expected_mde = (common.Z_ALPHA + common.Z_BETA) * derived["se"]
+        self.assertAlmostEqual(derived["mde80"], expected_mde, places=12)
+        self.assertAlmostEqual(derived["mde80"], 0.0936, places=3)
+
+    def test_mde_rows_cover_all_arms(self) -> None:
+        rows = derive_metrics.build_mde_rows(self.source)
+        self.assertEqual(len(rows), 40)
+        primary = [r for r in rows if r["tier"] == "primary"]
+        self.assertEqual(len(primary), 30)
+        for row in rows:
+            self.assertGreater(row["mde80"], 0.0)
+            self.assertGreaterEqual(row["observed_over_mde80"], 0.0)
+            self.assertAlmostEqual(
+                row["observed_over_mde80"],
+                abs(row["delta"]) / row["mde80"],
+                places=12,
+            )
+            self.assertEqual(row["ci_excludes_zero"], common.ci_excludes_zero(row["ci"]))
+
+    def test_ward_extrapolation_is_monotone(self) -> None:
+        extrap = derive_metrics.build_extrapolation(self.source)
+        for metric in ("ap", "auroc"):
+            targets = extrap["metrics"][metric]["targets"]
+            self.assertEqual([t["target_delta"] for t in targets], [0.05, 0.03])
+            self.assertGreater(targets[0]["events_required"], 26)
+            self.assertGreater(targets[1]["events_required"], targets[0]["events_required"])
+            self.assertGreater(
+                targets[1]["admissions_required"], targets[0]["admissions_required"]
+            )
+
+    def test_headroom_rows(self) -> None:
+        rows = derive_metrics.build_headroom_rows(self.source)
+        self.assertEqual(len(rows), 40)
+        for row in rows:
+            expected = row["delta"] / (1.0 - row["baseline"])
+            self.assertAlmostEqual(row["headroom_closed"], expected, places=12)
+            if row["metric"] == "ap":
+                self.assertAlmostEqual(
+                    row["ap_lift"], row["arm_value"] / row["prevalence"], places=12
+                )
+                self.assertAlmostEqual(
+                    row["baseline_ap_lift"],
+                    row["baseline"] / row["prevalence"],
+                    places=12,
+                )
+            else:
+                self.assertIsNone(row["ap_lift"])
+
+    def test_committed_tables_match_recomputation(self) -> None:
+        mde_path = common.RESULTS_DIR / "mde_table.json"
+        headroom_path = common.RESULTS_DIR / "headroom_table.json"
+        self.assertTrue(mde_path.exists(), "run derive_metrics.py first")
+        self.assertTrue(headroom_path.exists(), "run derive_metrics.py first")
+        mde_payload = json.loads(mde_path.read_text(encoding="utf-8"))
+        headroom_payload = json.loads(headroom_path.read_text(encoding="utf-8"))
+        self.assertEqual(mde_payload["rows"], derive_metrics.build_mde_rows(self.source))
+        self.assertEqual(
+            mde_payload["ward_48h_extrapolation"],
+            derive_metrics.build_extrapolation(self.source),
+        )
+        self.assertEqual(
+            headroom_payload["rows"], derive_metrics.build_headroom_rows(self.source)
+        )
+
+    def test_committed_results_exist(self) -> None:
+        for name in (
+            "mde_table.md",
+            "headroom_table.md",
+            "canonical_numbers.md",
+            "audit_report.json",
+            "figure_readability_ladder.png",
+            "figure_readability_ladder.pdf",
+            "figure_readability_ladder_plotdata.csv",
+        ):
+            self.assertTrue((common.RESULTS_DIR / name).exists(), name)
+        audit = json.loads((common.RESULTS_DIR / "audit_report.json").read_text(encoding="utf-8"))
+        self.assertTrue(audit["ok"])
+
+
+@unittest.skipUnless(
+    importlib.util.find_spec("matplotlib") is not None,
+    "matplotlib is optional and only needed for A1 regeneration",
+)
+class TestFigureA1(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.source = common.load_source_numbers()
+
+    def test_plot_rows_cover_15_arms_times_two_metrics(self) -> None:
+        import make_figure_a1
+
+        rows = make_figure_a1.build_plot_rows(self.source)
+        self.assertEqual(len(rows), 30)
+        keys = {(r["endpoint_id"], r["arm_id"], r["metric"]) for r in rows}
+        self.assertEqual(len(keys), 30)
+        for row in rows:
+            self.assertLessEqual(row["ci_low"], row["delta"])
+            self.assertLessEqual(row["delta"], row["ci_high"])
+
+    def test_style_mapping(self) -> None:
+        import make_figure_a1
+
+        self.assertEqual(make_figure_a1.style_key("two_scores", "ward_48h"), "scores")
+        self.assertEqual(make_figure_a1.style_key("nih_global_added", "hf_readmission_30d"), "nih")
+        self.assertEqual(make_figure_a1.style_key("deit", "pulmonary_edema"), "deit")
+
+    def test_figure_regenerates_to_temp_dir(self) -> None:
+        import make_figure_a1
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            make_figure_a1.make_figure(self.source, out)
+            self.assertGreater((out / "figure_readability_ladder.png").stat().st_size, 10_000)
+            self.assertGreater((out / "figure_readability_ladder.pdf").stat().st_size, 1_000)
+            self.assertEqual(
+                len((out / "figure_readability_ladder_plotdata.csv").read_text().splitlines()),
+                31,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

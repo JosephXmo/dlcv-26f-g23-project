@@ -5,7 +5,7 @@
 > **读者**：Group 23 成员，以及替大家干活的 AI agents（配合根目录 `AGENTS.md` 一起读）
 > **怎么用**：§1–§4 是我的提议正文，请不要直接改写；有不同意见写到 §7 或开 issue。完成任务后到 §8 看板改状态、在 §9 日志末尾追加一行（只追加，不删别人的行）。
 
-**TL;DR (English, for agents).** COMP 4223 is a computer-vision course; the rubric rewards method understanding (probe design, encoders, ablations, evaluation) more than clinical endpoint storytelling. Our strongest existing asset is the *positive* frozen-encoder finding benchmark (pulmonary edema AP 0.856 vs projection-only 0.528; pleural effusion 0.884 vs 0.669; four encoders 0.79–0.92), while the 48-hour ward comparison is negative with wide intervals. Proposal: demote 48h ward prognosis to a boundary/negative section and make **frozen-encoder chest-radiograph finding analysis** (edema, effusion, and 6–8 CheXpert findings) the main downstream task, reusing the exact `course/reproduce.py benchmark` protocol. See task cards T0–T7 and open questions Q1–Q6.
+**TL;DR (English, for agents).** COMP 4223 is a computer-vision course; the rubric rewards method understanding (probe design, encoders, ablations, evaluation) more than clinical endpoint storytelling. Our strongest existing asset is the *positive* frozen-encoder finding benchmark (pulmonary edema AP 0.856 vs projection-only 0.528; pleural effusion 0.883 vs 0.669; four encoders 0.789–0.916), while the 48-hour ward comparison is negative with wide intervals. Proposal: demote 48h ward prognosis to a boundary/negative section and make **frozen-encoder chest-radiograph finding analysis** (edema, effusion, and 6–8 CheXpert findings) the main downstream task, reusing the exact `course/reproduce.py benchmark` protocol. See task cards T0–T7 and open questions Q1–Q6.
 
 ---
 
@@ -15,7 +15,7 @@
 
 - **这是 CV 课程作业，评的是方法学习**。报告 rubric（/100）：Abstract 10、Intro & Related 20、Methodology 20、Results & Discussion 25、Figures 5、New Ideas 20；Topic rubric：Novelty 40、Data 10、Complexity 50。也就是说，老师想看到的是我们对「表征、迁移、探针、消融、评测」的理解和判断，而不是一个必须阳性的临床结局。
 - **48h 病房线的性价比对 CV 课偏低**。测试集 198 次住院只有 26 个事件；加入两个 NIH 所见评分后 AP 0.244 → 0.239、AUROC 0.679 → 0.678（ΔAP −0.005 [−0.075, +0.056]），验证集方向还相反；八种融合方案 AP/AUROC 区间全部跨零，Holm 校正后 Wilcoxon 最小 p = 0.288。同时还要花很多篇幅解释为什么做不了 NEWS/qSOFA（普通病房拍片前同时有呼吸频率和 SpO₂ 的只有约 1%）。结果是：**方法上不像 CV，统计上没功效，叙事上一直在防守**。
-- **我们真正阳性、而且最 CV 的资产在「影像 → 所见」上**。冻结 NIH DenseNet121 在测试集上：肺水肿 AP 0.856 vs 仅投照位 0.528；胸腔积液 AP 0.884 vs 0.669；四个冻结编码器（NIH / ImageNet DenseNet121、DeiT-Tiny、Vim-Tiny）AP 在 0.79–0.92。这些数字直接对应 CV 课的核心问题：**冻结表征里编码了什么、能不能线性读出、不同预训练目标差在哪、投照位这种 shortcut 会不会假装成性能**。
+- **我们真正阳性、而且最 CV 的资产在「影像 → 所见」上**。冻结 NIH DenseNet121 在测试集上：肺水肿 AP 0.856 vs 仅投照位 0.528；胸腔积液 AP 0.883 vs 0.669；四个冻结编码器（NIH / ImageNet DenseNet121、DeiT-Tiny、Vim-Tiny）AP 在 0.789–0.916。这些数字直接对应 CV 课的核心问题：**冻结表征里编码了什么、能不能线性读出、不同预训练目标差在哪、投照位这种 shortcut 会不会假装成性能**。
 - LVEF 二次分析（四个编码器 ΔAP/ΔAUROC 区间都不含 0）其实已经证明了「冻结编码器 + 找对下游终点」这条路的可行性——只不过 LVEF 是同期、按临床开单的探索性终点，样本（190 / 47 阳性）和可解释性都不如报告所见适合当课程主线。
 
 我的判断：**把 48h 病房从「主任务」降级为「边界证据」，把主任务换成「冻结模型分析胸片所见」**。这样我们讲的是一个 CV 方法故事，而不是一个没做出来的临床预测故事。
@@ -60,7 +60,7 @@
 | DeiT-Tiny | 0.862 | 0.881 |
 | Vim-Tiny | 0.794 | 0.881 |
 
-（训练集明确标签：水肿 717 阳性 / 795 阴性；积液 1,408 阳性 / 788 阴性；见 `REPORT.md` §2.5–2.6。AP/PA → +NIH 的 ΔAP：水肿 +0.328 [+0.255, +0.407]，积液 +0.215 [+0.162, +0.267]。）
+（训练集明确标签：水肿 717 阳性 / 795 阴性；积液 1,408 阳性 / 788 阴性；见 `REPORT.md` §2.5–2.6。AP/PA → +NIH 的 ΔAP：水肿 +0.328 [+0.255, +0.408]，积液 +0.215 [+0.161, +0.266]。）
 
 48h 病房边界（测试 198 次住院 / 26 事件）：基线（检验 + AP/PA）AP 0.244、AUROC 0.679；加两个 NIH 所见评分后 0.239 / 0.678；ΔAP −0.005 [−0.075, +0.056]、ΔAUROC −0.001 [−0.074, +0.074]；8 种全嵌入融合的 AP/AUROC 差值区间全部跨零。
 
@@ -77,6 +77,7 @@ LVEF ≤ 40%（测试 190 / 47 阳性，探索性、同期、仅对照投照位�
 | `course/public_attribution.py` | 公开 2 例的 Grad-CAM / 遮挡归因脚本 |
 | `lvef/extract_full.py`、`extract_vim.py`、`eval_lvef.py` | 四编码器提取 + 评测的参考实现（硬编码了作者本机路径，复用需改成参数） |
 | `lvef/results/*.aggregate.json` | LVEF 聚合结果 |
+| `readability/` | A 层零新数据产出：A1 可读性阶梯图、A2 MDE 表、A3 AP lift/headroom 表、A4 规范数字与一致性审计；入口 `readability/README.md` |
 | `course/slides.tex`、`course/PRESENTATION.md` | 视频幻灯片与逐字稿（若换主线需要重写） |
 
 ### 3.3 私有/本地资产（**不入 Git**）
@@ -174,6 +175,7 @@ LVEF ≤ 40%（测试 190 / 47 阳性，探索性、同期、仅对照投照位�
 | 任务 | 状态 | 认领（人 / agent） | 产出文件 | 更新时间 |
 |---|---|---|---|---|
 | 方向提议文档 | 待讨论 | Xiang Li (@wdsxx-0610) | `COLLAB.md`、`AGENTS.md` | 2026-12-23 |
+| A1–A4 零新数据可读性分析（A 层） | 完成（待 review；PR #5） | Xiang Li (@wdsxx-0610) | `readability/`（图、MDE、headroom、规范数字与审计） | 2026-12-23 |
 | T0 多所见标签/缓存盘点 | 阻塞（待 Q3） | 待认领 | — | — |
 | T1 四编码器 × 多所见主表 | 待认领（依赖 T0） | — | — | — |
 | T2 编码器比较主图 | 待认领（依赖 T1） | — | — | — |
@@ -188,6 +190,7 @@ LVEF ≤ 40%（测试 190 / 47 阳性，探索性、同期、仅对照投照位�
 | 时间（UTC+8） | 谁 | 做了什么 | 文件 | 下一步 |
 |---|---|---|---|---|
 | 2026-12-23 | Xiang Li (@wdsxx-0610) | 建立本文档与 `AGENTS.md`：提议把下游任务改为冻结编码器胸片所见识别（水肿、积液等），48h 降级为边界 | `COLLAB.md`、`AGENTS.md` | 等组内对 Q1–Q6 表态；请维护者确认 T0 标签来源 |
+| 2026-12-23 | Xiang Li (@wdsxx-0610) | 完成 A1–A4（零新数据）：A1 五终点 ΔAP/ΔAUROC 可读性阶梯图；A2 由 CI 反推 SE/MDE₈₀ 及 48h 样本量外推；A3 AP lift 与 headroom 校正；A4 数字一致性审计并订正 8 处旧抄写（积液 AP 改为 0.883、配对 CI/delta 对齐主表；详见 `readability/results/canonical_numbers.md`） | `readability/`（`README.md`、`source_numbers.json`、`make_figure_a1.py`、`derive_metrics.py`、`audit_a4.py`、`results/`）；同步 `REPORT.md`、`MANUSCRIPT.md`、`COLLAB.md` | 请组内 review 图与口径（PR #5）；B 层依赖 T0 缓存；新增聚合结果先登记 `source_numbers.json` 再重跑脚本 |
 | 2026-12-23 16:52 | CodeBuddy（协作助手） | 在 §7 记录训练计数口径、LVEF 评估问题和预处理来源；未重跑模型 | `COLLAB.md` | 核对基准队列、提供整图实验材料；修正 LVEF 评估后重算 |
 
 ## 10. 快速命令与协议速查
