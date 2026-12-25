@@ -41,7 +41,7 @@ finding analysis** (pulmonary edema, pleural effusion, and 6–8 CheXpert findin
 | `course/extended-methods.tex`, `extended-results.tex` | Protocol details and metric caveats |
 | `REPORT.md`, `manuscript.tex` | Reported numbers and wording |
 | `lvef/` | Four frozen encoders extraction (author-local path constants) + LVEF v2 evaluation `eval_lvef.py` (pass `--out-dir` explicitly; never hard-code private paths in new code). Current LVEF JSONs are provisional (`on-file, CI validity under review`) until rerun |
-| `readability/` | A1–A4 zero-new-data analyses: readability ladder figure, MDE, headroom, canonical numbers and numeric audit (`README.md`); run the scripts after any number change |
+| `readability/` | A1–A4 zero-new-data analyses: readability ladder figure, MDE, headroom, canonical numbers and numeric audit (`README.md`); run `derive_metrics.py` and `audit_a4.py` after any number change. `plot_report_figures.py` draws deterministic aggregate-only figures (canonical report figure from `source_numbers.json`; optional `encoder_pairwise` / `view_strata` figures from real aggregate JSON, refusing synthetic smoke unless `--allow-synthetic` is used for tests) |
 | `cxr_warning/` | Prototype cohort/feature/training pipeline |
 | `tests/`, `course/test_reproduce.py` | Synthetic unit tests |
 
@@ -56,6 +56,11 @@ python3 -B -m unittest discover -s lvef -p 'test_*.py'
 python3 -B -m unittest discover -s readability -p 'test_*.py'
 python3 -B readability/derive_metrics.py && python3 -B readability/audit_a4.py
 python3 -B course/reproduce_extensions.py smoke --draws 64
+python3 -B readability/plot_report_figures.py   # regenerates tracked report figure PDF/PNG/CSV
+# Packaging: run `python3 course/extra_data.py` once locally (writes gitignored outputs/course-extra-data/summary.json),
+# copy course/team.example.tex to gitignored course/team.tex and fill confirmed names, then `python3 course/package.py --final`.
+# --final rejects unconfirmed team.tex placeholders and requires Individual Contributions on page 5 and References on page 6.
+# Slides (`course/slides.tex`, 7 pages, separate PDF) compile separately with latexmk and match course/PRESENTATION.md timings.
 # Without torch/wfdb locally, course + readability + lvef suites run directly with system python3 + scikit-learn.
 ```
 

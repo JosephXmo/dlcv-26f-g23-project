@@ -16,7 +16,8 @@
 \setlength{\emergencystretch}{1em}
 \raggedbottom
 \title{\bfseries From Chest Radiograph Findings to Ward Prognosis:\\ Decoding Does Not Guarantee Prognostic Gain}
-\author{Deep Learning for Computer Vision \enspace--\enspace Course Project}
+% Replace Group 23 with the three confirmed author names once the roster is confirmed.
+\author{Group 23 \enspace--\enspace Deep Learning for Computer Vision}
 \date{}
 
 \begin{document}
@@ -61,12 +62,12 @@ Event fraction & 8.2\% & 7.1\% & 13.1\% \\
 \end{table}
 
 \subsection{Image processing and frozen features}
-Each encoder used the supplied image tensor with a $224\times224$ center crop. Both DenseNet121 variants globally averaged the final convolutional map without an extra rectified linear activation, yielding 1,024 features. TorchVision's ImageNet weights used the normalized three-channel input \cite{torchvision}. For TorchXRayVision's NIH-specific checkpoint \cite{torchx}, we reversed the supplied channel normalization, verified that the channels represented the same grayscale image and mapped one channel from $[0,1]$ to $[-1024,1024]$. The NIH pipeline did not use combined weights trained on MIMIC-CXR. DeiT-Tiny used the 192-dimensional final class token with input rescaled to $[-1,1]$; Vim-Tiny used the 192-dimensional middle class token from the normalized three-channel input \cite{deit,vim}. No encoder was fine-tuned or used with its classification head.
+Each encoder used the supplied image tensor with a $224\times224$ center crop. Both DenseNet121 variants globally averaged the final convolutional map without an extra rectified linear activation, yielding 1,024 features. TorchVision's ImageNet weights used the normalized three-channel input \cite{torchvision}. For TorchXRayVision's NIH-specific checkpoint \cite{torchx}, we reversed the supplied channel normalization, verified that the channels represented the same grayscale image and mapped one channel from $[0,1]$ to $[-1024,1024]$. The NIH pipeline did not use combined weights trained on MIMIC-CXR. DeiT-Tiny used the 192-dimensional final class token with input rescaled to $[-1,1]$; Vim-Tiny used the 192-dimensional middle class token from the normalized three-channel input \cite{deit,vim}. No encoder was fine-tuned or used with its classification head: with $d$ embedding dimensions and one projection indicator, each linear probe trains only $d+2$ parameters (1,026 for DenseNet features and 194 for DeiT/Vim features) against frozen backbones of millions of parameters.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{../outputs/cxr-route1-violin.png}
-\caption{Two distinct tests of transfer. (A) Each frozen encoder improves average precision (AP) for both report labels relative to projection alone. Violin widths show bootstrap density of paired differences, not patient counts. (B) Adding two NIH finding scores to laboratories and projection shows no clear improvement for the 48-hour ward endpoint. Points and bars are observed differences and paired 95\% confidence intervals. Endpoints, samples, baselines, and horizontal scales differ across panels.}
+\includegraphics[width=\textwidth]{../readability/results/figure_finding_contrast.pdf}
+\caption{Two distinct tests of transfer from frozen chest radiograph representations. (A) Paired change in test average precision (AP) when each frozen encoder embedding is added to anteroposterior/posteroanterior (AP/PA) projection alone for explicit report labels. (B) Paired change in AP and area under the receiver operating characteristic curve (AUROC) when two NIH finding scores are added to laboratories and projection for 48-hour ward outcomes. Points and horizontal bars are observed paired differences and nominal 95\% percentile confidence intervals from 2,000 patient-cluster bootstrap draws, not fitted density distributions. Endpoints, samples, and baselines differ across panels; intervals compare each arm with its stated baseline, not encoders with one another.}
 \label{fig:contrast}
 \end{figure*}
 
@@ -113,26 +114,14 @@ ImageNet DenseNet121 had the highest test AP point estimate for both findings. T
 \subsection{Two finding scores show no clear ward gain}
 On 198 test admissions with 26 events (13.1\%), adding the two NIH scores changed AP from 0.244 to 0.239, a paired difference of $-0.005$ (95\% CI $[-0.075,+0.056]$; Fig.~\ref{fig:contrast}B). AUROC moved from 0.679 to 0.678, a paired difference of $-0.001$ (95\% CI $[-0.074,+0.074]$). Validation AP moved in the opposite direction, from 0.131 to 0.141. The test point estimates are near zero, but the test intervals are compatible with both gains and losses. This is neither evidence of equivalence nor evidence that adding the scores is harmful.
 
-To describe how the scores varied with baseline risk, we split the risk predictions into thirds using cutoffs estimated on the training admissions (6.04\% and 9.67\%). Applied unchanged to test, these cutoffs assigned 65, 67, and 66 admissions to the low, middle, and high strata (Fig.~\ref{fig:strata}). The median edema scores were 0.149, 0.466, and 0.432; the median effusion scores were 0.393, 0.567, and 0.593. Both scores were lower at the median in the low stratum than in either of the other strata, but their interquartile ranges overlapped across all three. The strata are defined by predictions, not by realized outcomes. This description shows how the two models' outputs vary together. It cannot establish redundancy, explain the near-zero AP difference, or identify a patient subgroup for which the scores would improve decisions.
+To describe how the scores varied with baseline risk, we split predictions into thirds using training-set cutoffs (6.04\% and 9.67\%), assigning 65, 67, and 66 test admissions to the low, middle, and high strata. Median edema scores were 0.149, 0.466, and 0.432, and median effusion scores were 0.393, 0.567, and 0.593. Interquartile ranges overlapped across strata, so this descriptive pattern cannot establish redundancy or identify a subgroup with incremental benefit.
 
-\medskip
-\noindent\begin{minipage}{\columnwidth}
-\centering
-\includegraphics[width=\linewidth]{../outputs/ward-probes-by-risk.png}
-\captionsetup{hypcap=false}
-\captionof{figure}{Held-out NIH probe scores by baseline-predicted risk. Points are medians; bars are interquartile ranges. The overlapping distributions are descriptive, not a test of incremental value.}
-\label{fig:strata}
-\end{minipage}
-
-\newpage
 \subsection{What the full-embedding controls test}
-The full-embedding checks address whether the conclusion changes if the outcome model receives more than two scores. These were exploratory, not part of the two-score ablation. NIH features alone achieved AP of 0.234 compared with 0.131 for a constant predictor. But adding NIH features to projection alone gave a less decisive AP difference ($+0.058$, 95\% CI $[-0.009,+0.215]$). A comparison with prevalence tests whether a representation can rank cases at all, not whether it can improve on an available predictor.
+The full-embedding checks address whether the conclusion changes if the outcome model receives more than two scores. These were exploratory, not part of the two-score ablation. NIH features alone achieved AP of 0.234 compared with 0.131 for a constant predictor. But adding NIH features to projection alone without laboratory inputs gave a less decisive AP difference ($+0.058$, 95\% CI $[-0.009,+0.215]$). A comparison with prevalence tests whether a representation can rank cases at all, not whether it can improve on an available predictor.
 
 A separate fusion analysis used laboratories, ECG, and projection as a common baseline. It added each of the four frozen embeddings or one of four two-encoder concatenations. ECG inputs were seven waveform summary statistics per lead, with a modality missingness indicator; the MIMIC-IV-ECG inventory supported record and time matching \cite{mimicecg}. The largest AP point estimate was 0.275 for NIH plus DeiT-Tiny versus 0.234 for the baseline, a difference of $+0.041$ (95\% CI $[-0.077,+0.163]$). Every fusion interval for AP or AUROC crossed zero (10,000 paired draws). For a separate shallow gradient-boosting comparison, adding full NIH features to laboratories and projection yielded an AP difference of $+0.095$ (95\% CI $[-0.057,+0.255]$). These controls differ in input dimension, comparator, or model family. Their imprecise estimates do not rule out a useful prognostic signal elsewhere in the embeddings.
 
 \input{additional-data.tex}
-
-\clearpage
 \subsection{Why the two results can coexist}
 The finding probes ask whether image features can recover what the report says about the current examination. The ward model must rank future events after taking existing information into account. The two scores could be correlated with risk already captured by laboratories and projection. They could also omit relevant severity, other findings, or temporal changes. Differences between report-label supervision and the transfer-or-death endpoint provide another reason not to expect a gain. The experiments do not distinguish these explanations. What they do show is that clear gains against a projection control for a contemporaneous label did not translate into a clear gain for the tested feature addition to the ward baseline.
 
@@ -141,7 +130,6 @@ The finding probes ask whether image features can recover what the report says a
 
 \textbf{Measurement and feature scope.} Report labels are weak supervision. Explicit-label selection can change the difficulty and prevalence of the finding benchmark, especially if ambiguous examinations tend to be labeled uncertain or left blank. Linear probes show that the information is accessible under the fitted heads, not where the information is located in the image or whether it depends on pathology rather than correlated features. The ward scores were not validated as calibrated finding probabilities. The downstream risk model used a single encoder and two findings for the main comparison, and the tested full-embedding models used specific fusion rules. The results do not apply to all possible image and clinical models.
 
-\newpage
 \noindent\textbf{Inference and further evaluation.} The ward test split was reused and contained only 26 events. The paired intervals quantify sampling uncertainty but cannot undo prior use of the split or establish benefit on another site, calibration, or clinical utility. A follow-up should specify the clinically meaningful AP gain and the comparators before testing on a fresh cohort sized for that gain. It should pair radiographs with contemporaneous physiologic measurements and separate planned transfers if the records support adjudication. A dataset with independent finding and spatial annotations would address whether probes detect and localize the findings rather than just recover report labels. These would answer different questions from an external ward prognosis evaluation, which requires suitable admission timing, baseline inputs, and outcome labels.
 
 \subsection{Code and reproducibility}
@@ -151,9 +139,12 @@ The repository includes a from-cache evaluator for both primary comparisons in \
 Four frozen encoders improved linear decoding of explicit report-derived edema and effusion beyond AP/PA projection. In a separate matched ward comparison, adding two NIH-derived scores to laboratories and projection did not show a clear improvement for ICU transfer or in-hospital death within 48 hours. Testing both questions with explicit baselines prevents a successful finding probe from being mistaken for evidence of added prognostic value.
 
 \section*{Individual Contributions}
+\label{sec:individual-contributions}
 \InputIfFileExists{team.tex}{}{\textbf{Pending team information:} Verified individual contributions have not yet been supplied.}
 
 \clearpage
+\phantomsection
+\label{sec:references-start}
 \begin{thebibliography}{12}
 \small\raggedright
 \bibitem{edelson} D. P. Edelson, M. M. Churpek, K. A. Carey, et al. Early warning scores with and without artificial intelligence. \emph{JAMA Network Open}, 7(10):e2438986, 2024.
@@ -163,7 +154,6 @@ Four frozen encoders improved linear decoding of explicit report-derived edema a
 \bibitem{mimicecg} B. Gow, T. Pollard, L. A. Nathanson, et al. MIMIC-IV-ECG: diagnostic electrocardiogram matched subset. PhysioNet, v1.0, 2023. \href{https://doi.org/10.13026/4nqg-sb35}{doi:10.13026/4nqg-sb35}.
 \bibitem{densenet} G. Huang, Z. Liu, L. van der Maaten, and K.
  Q. Weinberger. Densely connected convolutional networks. In \emph{CVPR}, 2017.
-\newpage
 \bibitem{torchvision} TorchVision. \href{https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.densenet121.html}{DenseNet121 model documentation}. \texttt{IMAGENET1K\_V1} weights.
 \bibitem{torchx} TorchXRayVision. \href{https://github.com/mlmed/torchxrayvision/blob/master/torchxrayvision/models.py}{DenseNet121 model definitions}. \texttt{densenet121-res224-nih} weights.
 \bibitem{mimicjpg} A. Johnson, M. Lungren, Y. Peng, et al. MIMIC-CXR-JPG: chest radiographs with structured labels. PhysioNet, v2.0.0, 2019. \href{https://doi.org/10.13026/8360-t248}{doi:10.13026/8360-t248}.

@@ -1,70 +1,72 @@
 # Group 23 — Chest X-ray findings versus ward prognosis
 
-**Target: 4:15 total, including slide changes and handoffs.** Rehearse the quoted lines verbatim first. Use the unquoted cues to guide the visuals, not as extra narration.
+**Target: 4:20 total (260 s) across three continuous, non-overlapping speaker segments (85 s + 90 s + 85 s).** Rehearse the quoted English lines verbatim first. Unquoted italic cues describe what is on screen and are not spoken.
 
-## 1. Question | 0:00–0:29
+## Speaker assignments (equal one-third overall contribution)
 
-*Show two questions side by side: recover a report finding versus predict a later ward event.*
+Consistent with `team.tex`, all three members participate across the full project workflow with approximately equal shares of total work. For the recorded video, each person presents **one continuous block** with no hand-back to an earlier speaker.
 
-> A chest X-ray can show fluid in or around the lungs. But if a model can pick up those findings, does that actually help predict who will deteriorate? We're Group Twenty-three. We tested those questions separately: first, whether frozen image features recover findings documented in reports, and second, whether two finding scores improve a ward risk model.
+| Speaker | Presenter | Segment time | Duration | Slides |
+| --- | --- | --- | ---: | --- |
+| Speaker 1 | Xiang Li | 0:00–1:25 | 85 s (1:25) | 1–2 |
+| Speaker 2 | Jukie ZHANG | 1:25–2:55 | 90 s (1:30) | 3–4 |
+| Speaker 3 | Third teammate (name to be confirmed in `team.tex`) | 2:55–4:20 | 85 s (1:25) | 5–7 |
 
-## 2. Related work and AP/PA | 0:29–1:01
+Before recording, replace the Speaker 3 placeholder here and in `course/team.tex` with the confirmed full name. If the three members agree to swap speaking blocks, update the presenter column and `team.tex` segment lines together so they match.
 
-*Show the two projections and cite Edelson et al. and Shamout et al. in the footer.*
+## Segment 1 — Speaker 1 (Xiang Li): Question, shortcut control, and tasks | 0:00–1:25 (85 s)
 
-> Ward early warning scores often track vital signs over time. Prior chest X-ray work has also predicted deterioration in emergency patients with COVID. We instead start the clock at a selected ward X-ray. The projection, A P or P A, can reflect how a patient was able to be imaged. So we compare against projection alone rather than treating every signal associated with the image as evidence from its pixels.
+### Slide 1 | 0:00–0:38 (38 s)
 
-## 3. Methodology and cohorts | 1:01–1:40
+*Slide 1 shows the two questions side by side: decode a report finding versus predict a future ward event.*
 
-*Show two cohort paths: report-label probes and ward prognosis. Label the latter with 3,950 training, 310 validation, and 198 test admissions.*
+> A chest X-ray can show fluid in or around the lungs. But if a model can read those findings from an image, does it also predict which patients will deteriorate next? We are Group Twenty-three. We tested these as two separate scientific questions: whether frozen image features can recover findings documented in radiology reports, and whether image scores from those features actually improve prediction of intensive care transfer or in-hospital death on a general hospital ward.
 
-> We used linked Symile MIMIC data and kept patients separate across splits. For the image benchmark, we froze four encoders and trained simple logistic models. We counted only explicit positive and negative report labels for edema and effusion, leaving uncertain or blank labels out. For prognosis, we selected admissions on a general ward at imaging and looked for a first intensive care transfer or in-hospital death within forty-eight hours of that X-ray.
+### Slide 2 | 0:38–1:25 (47 s)
 
-## 4. Encoder benchmark | 1:40–2:18
+*Slide 2 shows AP/PA shortcut motivation; Edelson et al. and Shamout et al. are cited on the slide.*
 
-*Show two panels with labeled projection-only baselines. Point to each baseline before its four encoder results.*
+> Bedside early warning scores track physiological measurements over time, while prior chest X-ray work has predicted deterioration in patients with COVID-19 in the emergency department. We instead start the clock at a selected ward chest X-ray linked to routine clinical data. Its projection, A P or P A, is known without running any image model and can reflect how sick or mobile a patient is. We therefore compare every image model against projection alone, rather than treating every signal correlated with the image as direct pixel evidence.
 
-> The four encoders were two DenseNet checkpoints, trained on NIH chest X-rays or ImageNet, plus DeiT Tiny and Vim Tiny. Adding any encoder to projection improved average precision, our measure of the precision and recall tradeoff. For edema, it rose from about point five three to between point seven nine and point eight nine. For effusion, it rose from point six seven to about point eight eight through point nine two.
+## Segment 2 — Speaker 2 (Jukie ZHANG): Protocol and encoder benchmark | 1:25–2:55 (90 s)
 
-## 5. Two-score ward result | 2:18–3:09
+### Slide 3 | 1:25–2:08 (43 s)
 
-*Show labs + AP/PA versus labs + AP/PA + two NIH scores. Highlight 198 admissions, 26 events; AP 0.244 → 0.239; paired ΔAP −0.005 (95% CI −0.075 to +0.056). Point to zero on the interval plot.*
+*Slide 3 shows the frozen feature pipeline and the two cohort/test paths (3,950 train / 310 validation / 198 test ward admissions).*
 
-> Now we add just two numbers to labs and projection: the edema and effusion scores from NIH features, not the report labels or full embeddings. On the same one hundred ninety-eight test admissions, with twenty-six events, average precision went from point two four four to point two three nine. The paired change was minus point zero zero five, with a ninety-five percent confidence interval from minus point zero seven five to plus point zero five six. That leaves room for a gain or a loss, but no clear improvement.
+> We used linked Symile MIMIC chest X-rays and kept patients in one split only. Four frozen encoders supply features without any fine-tuning: two DenseNet one hundred twenty-one checkpoints trained on NIH chest X-rays or ImageNet, plus DeiT Tiny and Vim Tiny. Logistic regression probes use only explicit positive and negative report labels for edema and effusion. For the ward test, we select general ward admissions and predict first intensive care transfer or in-hospital death within forty-eight hours of imaging.
 
-## 6. Sensitivity and limitations | 3:09–3:49
+### Slide 4 | 2:08–2:55 (47 s)
 
-*Show the fusion uncertainty and overlapping score distributions, or use the external-data slot described below.*
+*Slide 4 shows the four-encoder table with projection baselines; point to AP/PA-only first, then the delta column.*
 
-> Full embedding models also gave uncertain estimates. Finding scores overlapped across baseline risk groups; that doesn't tell us who benefits from adding an image. The ward test set had been used before, and we lacked the vital signs and other bedside inputs to reproduce a clinical early warning score. A fresh cohort with more events and bedside measurements taken near imaging would make for a stronger test.
+> On the left, projection alone reaches zero point five two eight average precision for edema and zero point six six nine for pleural effusion. Adding any of the four encoders raises average precision substantially: edema rises from zero point seven nine four to zero point eight eight six, and effusion from zero point eight eight zero to zero point nine one six. All eight paired ninety-five percent intervals against projection exclude zero. They compare each encoder with projection, however, not with one another, and higher effusion AP partly reflects its sixty-five percent prevalence.
 
-**Optional external-data slot (replace the last spoken sentence; keep it under 20 words):** Only after a separate, permitted image set has actually been processed, state its verified source, what was run, and one verified aggregate result. Keep it separate from the ward comparison; an external image-only check does not validate ward prognosis. No processed result confirmed here. The slot is optional in the talk; processing additional image data is a course requirement.
+## Segment 3 — Speaker 3 (Third teammate (name to be confirmed in `team.tex`)): Ward boundary, extra data, and takeaways | 2:55–4:20 (85 s)
 
-## 7. Takeaways | 3:49–4:15
+### Slide 5 | 2:55–3:30 (35 s)
 
-*Show the two questions again with one answer under each. Hold the final slide through the closing beat.*
+*Slide 5 shows 0.244 to 0.239 AP and the interval plot; point to the dashed zero line.*
 
-> The four encoders recovered report findings better than projection alone. But when we added two of those finding scores to labs and projection, the ward model didn't clearly improve. The distinction matters: being able to read a finding from an image is not the same as improving prediction of what happens next.
+> Now we add just two numbers to laboratories and projection: NIH edema and effusion scores, never report labels. On one hundred ninety-eight test admissions with twenty-six events, average precision moves from zero point two four four to zero point two three nine. The paired change is minus zero point zero zero five, with interval minus zero point zero seven five to plus zero point zero five six, allowing gain or loss.
 
-## Speaker assignments by confirmed roster size
+### Slide 6 | 3:30–3:58 (28 s)
 
-These are speaking roles, not claims about project contributions. Assign each role to a different enrolled student and use only confirmed names. The transitions are already in the narration; swap speakers at the indicated slide boundaries.
+*Slide 6 summarizes crossing-zero controls, test reuse, missing bedside comparators, and the 55-image Open-i pipeline check at the bottom.*
 
-| Roster | Role | Slides and time |
-| --- | --- | --- |
-| 3 | A — question, context, and closing | 1–2 (0:00–1:01), then 7 (3:49–4:15); 1:27 total |
-| 3 | B — methods and image benchmark | 3–4 (1:01–2:18); 1:17 |
-| 3 | C — ward result and limitations | 5–6 (2:18–3:49); 1:31 |
-| 4 | A — question and context | 1–2 (0:00–1:01); 1:01 |
-| 4 | B — methods and image benchmark | 3–4 (1:01–2:18); 1:17 |
-| 4 | C — ward result | 5 (2:18–3:09); 0:51 |
-| 4 | D — limitations and closing | 6–7 (3:09–4:15); 1:06 |
+> Full embeddings and alternative models also gave intervals crossing zero. The ward test has only twenty-six events on a reused split, and contemporaneous vital signs were unavailable for a bedside early warning comparator. Separately, we processed fifty-five public Open-i radiographs with frozen ResNet features to verify image pipeline stability under darkening, a smoke check rather than clinical validation.
+
+### Slide 7 | 3:58–4:20 (22 s)
+
+*Slide 7 shows the two takeaways; hold the final slide through the closing sentence.*
+
+> All four frozen encoders recovered report findings beyond projection, but two finding scores did not clearly improve forty-eight hour ward prediction. Being able to read an image is not the same as predicting what happens next. A fresh, larger cohort with bedside measurements is needed.
 
 ## Recording and export checklist
 
-- Confirm the roster and speaking assignments. Have every student record their own segment in their own voice. No generated, cloned, or impersonated voice or video.
-- Rehearse the whole deck with a stopwatch, including handoffs and pauses on the results. Aim for 4:00–4:30; the final video must not exceed 5:00.
-- Record locally with legible slides and consistent microphone levels. Disable notifications and close unrelated windows. Show aggregate results only; do not show patient records, restricted images, or credentials.
-- Export slides to PDF and the recording to MP4 (H.264/AAC, 1080p if available), subject to course format instructions. Play the exported video end to end: verify duration, every student's speech, clean transitions, and readable axes and numbers. Check that the slide export has all seven slides in order.
+- Every member records their own segment in their own natural voice. Do not use generated, cloned, or impersonated speech or video, and do not have another person speak a member's part.
+- Rehearse all three blocks back to back with slide transitions included. Target 4:15–4:25 overall; the course ideal is 4–4.5 minutes and the hard limit is **5:00**.
+- Record locally with legible slides and consistent microphone levels. Disable notifications and close unrelated windows. Show aggregate results only; never display patient records, restricted MIMIC radiographs, private file paths, or credentials.
+- Export slides to PDF and the recording to MP4 (H.264/AAC, 1080p if available). Submit **slides PDF separately** from the report-and-code bundle. Play the MP4 from start to finish and verify measured duration (4:15–4:25 target, strictly below 5:00), that all three voices appear with clean handoffs at 1:25 and 2:55, and that all 7 slides appear in order.
 
-**Source cues (not spoken):** Course brief *DLCV Project Overview (1).pdf*, pp. 12–16; project `manuscript.tex`, Methods and Results. Slide 2: [Edelson et al., *Early Warning Scores With and Without Artificial Intelligence*](https://doi.org/10.1001/jamanetworkopen.2024.38986); [Shamout et al., *An artificial intelligence system for predicting the deterioration of COVID-19 patients in the emergency department*](https://doi.org/10.1038/s41746-021-00453-0).
+**Source cues (not spoken):** Course brief *DLCV Project Overview*, pp. 12–16 (report ideally 5 pages excluding references; video 4–4.5 min, not over 5 min; each student must present; extra image data requirement). Canonical probe numbers: `readability/results/canonical_numbers.md` (edema AP 0.528 baseline; four encoders 0.794–0.886; effusion AP 0.669 baseline; four encoders 0.880–0.916). Ward result: AP 0.244 → 0.239, paired difference −0.005 [−0.075, +0.056]. Open-i check (independently rerun locally and matching `outputs/course-extra-data/summary.json` and `course/additional-data.tex`): 55 public NLM Open-i Indiana frontal radiographs, frozen TorchVision ResNet-18 ImageNet-1K 512-dimensional embeddings, median cosine similarity 0.997 (original vs. 10% darkened, 55 pairs) vs. 0.875 (distinct originals, 1,485 pairs); pipeline smoke check only, not external clinical validation. Slide 2 references: [Edelson et al., *JAMA Network Open* (2024)](https://doi.org/10.1001/jamanetworkopen.2024.38986); [Shamout et al., *npj Digital Medicine* (2021)](https://doi.org/10.1038/s41746-021-00453-0).
