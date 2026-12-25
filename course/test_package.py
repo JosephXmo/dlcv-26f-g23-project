@@ -110,33 +110,33 @@ class PresentationSyncTests(unittest.TestCase):
         self.md = (COURSE_DIR / 'PRESENTATION.md').read_text(encoding='utf-8')
         self.slides = (COURSE_DIR / 'slides.tex').read_text(encoding='utf-8')
 
-    def test_three_continuous_segments_total_260_seconds(self):
+    def test_three_parts_continuous_total_260_seconds(self):
         pattern = re.compile(
-            r'^## Segment (\d+) — .*?\| (\d+:\d{2})–(\d+:\d{2}) \((\d+) s\)$',
+            r'^## Part (\d+) — .*?\| (\d+:\d{2})–(\d+:\d{2}) \((\d+) s\)$',
             re.M,
         )
-        segments = pattern.findall(self.md)
-        self.assertEqual(len(segments), 3)
+        parts = pattern.findall(self.md)
+        self.assertEqual(len(parts), 3)
         expected_starts = [0, 85, 175]
         expected_ends = [85, 175, 260]
-        for idx, (num, start, end, dur) in enumerate(segments):
+        for idx, (num, start, end, dur) in enumerate(parts):
             self.assertEqual(int(num), idx + 1)
             s_sec, e_sec, d_sec = _mmss_to_seconds(start), _mmss_to_seconds(end), int(dur)
             self.assertEqual(e_sec - s_sec, d_sec)
             self.assertEqual(s_sec, expected_starts[idx])
             self.assertEqual(e_sec, expected_ends[idx])
             if idx > 0:
-                prev_end = _mmss_to_seconds(segments[idx - 1][2])
-                self.assertEqual(s_sec, prev_end, 'segments must be contiguous with no overlap')
+                prev_end = _mmss_to_seconds(parts[idx - 1][2])
+                self.assertEqual(s_sec, prev_end, 'parts must be contiguous with no overlap')
 
-    def test_slide_blocks_and_speaker_ranges_match_slides_tex(self):
+    def test_part_slide_blocks_match_slides_tex_and_no_fixed_names(self):
         md_slides = re.findall(
             r'^### Slide (\d+) \| (\d+:\d{2})–(\d+:\d{2}) \((\d+) s\)$',
             self.md,
             re.M,
         )
         tex_slides = re.findall(
-            r'^% Speaker (\d+) \| Slide (\d+) \| (\d+:\d{2})--(\d+:\d{2}) \((\d+) s\)$',
+            r'^% Part (\d+) \| Slide (\d+) \| (\d+:\d{2})--(\d+:\d{2}) \((\d+) s\)$',
             self.slides,
             re.M,
         )
@@ -144,19 +144,23 @@ class PresentationSyncTests(unittest.TestCase):
         self.assertEqual(len(tex_slides), 7)
         for md_row, tex_row in zip(md_slides, tex_slides):
             slide_no, start, end, dur = md_row
-            spk, t_slide, t_start, t_end, t_dur = tex_row
+            part_no, t_slide, t_start, t_end, t_dur = tex_row
             self.assertEqual((slide_no, start, end, dur), (t_slide, t_start, t_end, t_dur))
-            expected_spk = '1' if int(slide_no) <= 2 else ('2' if int(slide_no) <= 4 else '3')
-            self.assertEqual(spk, expected_spk)
+            expected_part = '1' if int(slide_no) <= 2 else ('2' if int(slide_no) <= 4 else '3')
+            self.assertEqual(part_no, expected_part)
         for i in range(len(md_slides) - 1):
             self.assertEqual(md_slides[i][2], md_slides[i + 1][1])
         self.assertEqual(_mmss_to_seconds(md_slides[0][1]), 0)
         self.assertEqual(_mmss_to_seconds(md_slides[-1][2]), 260)
         self.assertEqual(self.slides.count('\\begin{frame}'), 7)
         self.assertNotIn('slide-additional.tex', self.slides)
+        for person in ('Xiang Li', 'Jukie', 'Sibo Qiu'):
+            self.assertNotIn(person, self.slides)
+            self.assertNotIn(person, self.md)
 
-    def test_segment_pace_and_open_i_verified_text(self):
-        blocks = re.split(r'^## Segment \d+ — ', self.md, flags=re.M)[1:]
+    def test_claim_table_open_and_part_pace_natural(self):
+        self.assertEqual(self.md.count('| To be claimed |'), 3)
+        blocks = re.split(r'^## Part \d+ — ', self.md, flags=re.M)[1:]
         self.assertEqual(len(blocks), 3)
         rates = []
         for block in blocks:
@@ -170,6 +174,8 @@ class PresentationSyncTests(unittest.TestCase):
             self.assertTrue(110.0 <= rate <= 130.0, f'unnatural speaking pace {rate:.1f} wpm')
         self.assertNotIn('No processed result confirmed here', self.md)
         self.assertIn('55 public Open-i', self.slides)
+        for part_label in ('PART 1', 'PART 2', 'PART 3'):
+            self.assertIn(part_label, self.slides)
 
 
 class ReportFigureScriptTests(unittest.TestCase):

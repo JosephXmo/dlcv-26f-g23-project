@@ -60,7 +60,7 @@ python3 -B readability/plot_report_figures.py   # regenerates tracked report fig
 # Packaging: run `python3 course/extra_data.py` once locally (writes gitignored outputs/course-extra-data/summary.json),
 # copy course/team.example.tex to gitignored course/team.tex and fill confirmed names, then `python3 course/package.py --final`.
 # --final rejects unconfirmed team.tex placeholders and requires Individual Contributions on page 5 and References on page 6.
-# Slides (`course/slides.tex`, 7 pages, separate PDF) compile separately with latexmk and match course/PRESENTATION.md timings.
+# Slides (`course/slides.tex`, 7 pages in three open-to-claim Parts 1/2/3: slides 1-2, 3-4, 5-7; separate PDF) compile separately with latexmk and match course/PRESENTATION.md timings.
 # Without torch/wfdb locally, course + readability + lvef suites run directly with system python3 + scikit-learn.
 ```
 

@@ -44,16 +44,17 @@
 \date{}
 
 % Target 4:20 total (38 / 47 / 43 / 47 / 35 / 28 / 22 s).
-% Three continuous non-overlapping speakers; rehearse with all three presenting in their own voice; 5:00 maximum.
+% Three continuous parts for team members to claim (Part 1: Slides 1-2, Part 2: Slides 3-4, Part 3: Slides 5-7);
+% presenter assignments are intentionally not fixed on slides; 5:00 maximum.
 \begin{document}
 
-% Speaker 1 | Slide 1 | 0:00--0:38 (38 s)
+% Part 1 | Slide 1 | 0:00--0:38 (38 s)
 \begin{frame}
-  \kicker{RESEARCH QUESTION}
+  \kicker{PART 1 -- QUESTION}
   {\huge\bfseries Reading a chest X-ray vs.\par predicting deterioration\par}
   \vspace{2mm}
   Can frozen image features do both?
-  \vspace{4mm}
+  \vspace{2.4mm}
   \begin{columns}[T,onlytextwidth]
     \column{.486\textwidth}
     \card{cardblue}{\textcolor{Blue}{\bfseries 01 / FINDINGS}\par\vspace{1.2mm}
@@ -64,11 +65,21 @@
       \textbf{What happens in 48 hours?}\par
       Two image scores showed no clear gain over labs and projection.}
   \end{columns}
+  \vspace{2.4mm}
+  {\color{Rule}\rule{\linewidth}{.45pt}}\par\vspace{1.2mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.333\textwidth}
+    {\small\bfseries\color{Blue}Part 1\par}\vspace{.2mm}{\scriptsize Question \& motivation}\par{\scriptsize Slides 1--2}
+    \column{.333\textwidth}
+    {\small\bfseries\color{Teal}Part 2\par}\vspace{.2mm}{\scriptsize Protocol \& benchmark}\par{\scriptsize Slides 3--4}
+    \column{.333\textwidth}
+    {\small\bfseries\color{Ink}Part 3\par}\vspace{.2mm}{\scriptsize Ward boundary \& close}\par{\scriptsize Slides 5--7}
+  \end{columns}
 \end{frame}
 
-% Speaker 1 | Slide 2 | 0:38--1:25 (47 s)
+% Part 1 | Slide 2 | 0:38--1:25 (47 s)
 \begin{frame}
-  \kicker{RELATED WORK \& CONTROL}
+  \kicker{PART 1 -- MOTIVATION \& AP/PA CONTROL}
   \decktitle{Projection is a shortcut worth testing}
   \begin{columns}[T,onlytextwidth]
     \column{.49\textwidth}
@@ -87,9 +98,9 @@
   \subtle{An informative projection baseline does not show that the encoders exploit it.}
 \end{frame}
 
-% Speaker 2 | Slide 3 | 1:25--2:08 (43 s)
+% Part 2 | Slide 3 | 1:25--2:08 (43 s)
 \begin{frame}
-  \kicker{EXPERIMENTAL DESIGN}
+  \kicker{PART 2 -- EXPERIMENTAL DESIGN}
   \decktitle{One image source, two different tests}
   \card{cardblue}{\textbf{Frontal X-ray $\rightarrow$ 224$\times$224 crop $\rightarrow$ frozen features $\rightarrow$ logistic models}\par\vspace{.5mm}
     DenseNet121 (NIH or ImageNet) \enspace / \enspace DeiT-Tiny \enspace / \enspace Vim-Tiny}
@@ -112,9 +123,9 @@
   \subtle{Sources: \source{https://doi.org/10.13026/3vvj-s428}{Symile-MIMIC} \enspace/\enspace \source{https://doi.org/10.13026/8360-t248}{MIMIC-CXR-JPG labels} \enspace/\enspace \source{https://doi.org/10.13026/kpb9-mt58}{MIMIC-IV transfers}}
 \end{frame}
 
-% Speaker 2 | Slide 4 | 2:08--2:55 (47 s)
+% Part 2 | Slide 4 | 2:08--2:55 (47 s)
 \begin{frame}
-  \kicker{RESULT 01 / FINDING BENCHMARK}
+  \kicker{PART 2 -- ENCODER BENCHMARK}
   \decktitle{All four encoders beat projection alone}
   \begingroup
   \small\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{6pt}
@@ -139,9 +150,9 @@
   \subtle{2,000 patient bootstrap draws; CIs compare with AP/PA alone, not between encoders.}
 \end{frame}
 
-% Speaker 3 | Slide 5 | 2:55--3:30 (35 s)
+% Part 3 | Slide 5 | 2:55--3:30 (35 s)
 \begin{frame}
-  \kicker{RESULT 02 / PRIMARY WARD COMPARISON}
+  \kicker{PART 3 -- WARD BOUNDARY}
   \decktitle{Two NIH scores showed no clear gain}
   \subtle{First ICU transfer or in-hospital death within 48 hours of imaging}
   \vspace{2.4mm}
@@ -170,9 +181,9 @@
   \subtle{Same 198 test admissions (26 events). The interval allows a gain or loss.}
 \end{frame}
 
-% Speaker 3 | Slide 6 | 3:30--3:58 (28 s)
+% Part 3 | Slide 6 | 3:30--3:58 (28 s)
 \begin{frame}
-  \kicker{SENSITIVITY \& LIMITATIONS}
+  \kicker{PART 3 -- SENSITIVITY, EXTRA DATA \& LIMITS}
   \decktitle{What the ward result cannot rule out}
   \begin{columns}[T,onlytextwidth]
     \column{.48\textwidth}
@@ -189,9 +200,9 @@
   \subtle{\textbf{Extra data (pipeline check only):} 55 public Open-i radiographs; frozen ResNet-18 pipeline verified under darkening, not clinical validation.}
 \end{frame}
 
-% Speaker 3 | Slide 7 | 3:58--4:20 (22 s)
+% Part 3 | Slide 7 | 3:58--4:20 (22 s)
 \begin{frame}
-  \kicker{TAKEAWAY}
+  \kicker{PART 3 -- TAKEAWAY}
   {\huge\bfseries Decoding a finding is not\par the same as improving prognosis.\par}
   \vspace{3.8mm}
   \begin{columns}[T,onlytextwidth]
