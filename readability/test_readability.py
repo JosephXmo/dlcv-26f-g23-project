@@ -98,6 +98,44 @@ class TestRegistryAndAudit(unittest.TestCase):
             self.assertIn("on-file, CI validity under review", line)
         self.assertNotIn("All 24 paired intervals", mde_md)
 
+    def test_encoder_ap_range_uses_ap_lower_bound_not_auroc(self) -> None:
+        edema = next(e for e in self.source["endpoints"] if e["id"] == "pulmonary_edema")
+        effusion = next(e for e in self.source["endpoints"] if e["id"] == "pleural_effusion")
+        aps = [a["ap"] for e in (edema, effusion) for a in e["arms"]]
+        aurocs = [a["auroc"] for e in (edema, effusion) for a in e["arms"]]
+        self.assertEqual((min(aps), max(aps)), (0.794, 0.916))
+        self.assertEqual(min(aurocs), 0.789)  # 0.789 is effusion AUROC, never AP
+        collab = (common.REPO_ROOT / "COLLAB.md").read_text(encoding="utf-8")
+        self.assertIn("four encoders 0.794–0.916", collab)
+        self.assertIn("AP 在 0.794–0.916", collab)
+        self.assertNotIn("0.789–0.916", collab)
+        # Stale scan must reject reintroducing the AUROC-based AP range.
+        stale_re = [p for p in self.manifest["stale_patterns"]
+                    if p["id"] == "encoder_ap_range_auroc_lower_bound"]
+        self.assertEqual(len(stale_re), 1)
+
+    def test_hf_auroc_prose_says_crosses_zero_everywhere(self) -> None:
+        hr_md = derive_metrics.render_headroom_markdown(
+            self.source, derive_metrics.build_headroom_rows(self.source)
+        )
+        hf_line = next(l for l in hr_md.splitlines() if "HF global embedding is descriptive only" in l)
+        self.assertIn("crosses zero", hf_line)
+        self.assertNotIn("excluding zero", hf_line)
+        note = self.manifest["rounding_notes"][1]["note"]
+        self.assertIn("crosses (includes) zero", note)
+        self.assertNotIn("because the interval excludes zero", note)
+        mde_rows = derive_metrics.build_mde_rows(self.source)
+        hf_global = next(r for r in mde_rows if r["endpoint_id"] == "hf_readmission_30d"
+                         and r["arm_id"] == "nih_global_added" and r["metric"] == "auroc")
+        self.assertFalse(hf_global["ci_excludes_zero"])
+
+    def test_manuscript_tex_carries_provisional_lvef_notice(self) -> None:
+        tex = (common.REPO_ROOT / "manuscript.tex").read_text(encoding="utf-8")
+        self.assertIn("provisional (on-file, CI validity under review)", tex)
+        self.assertIn("must not be submitted directly", tex)
+        self.assertNotIn("every 95\\% CI excluded zero.", tex)
+        self.assertNotIn("every 95\\% CI excluded zero)", tex)
+
 
 class TestDerivedMetrics(unittest.TestCase):
     @classmethod

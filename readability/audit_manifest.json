@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "description": "Manifest for A4: files scanned for stale copies of the corrected numbers, required canonical strings, and the corrections applied on 2026-12-23.",
-  "corrected_on": "2026-12-23",
+  "corrected_on": "2026-12-25",
   "canonical_source": "course/extended-results.tex, Table tab:ext-matrix (lines 50-62)",
   "stale_patterns": [
     {
@@ -37,8 +37,14 @@
     {
       "id": "encoder_ap_range_079_092",
       "regex": "0\\.79\\s*[–-]\\s*0\\.92",
-      "canonical": "0.789 to 0.916",
-      "reason": "Four-encoder AP range across edema and effusion is 0.789 (Vim-Tiny, effusion) to 0.916 (ImageNet DenseNet121, effusion)."
+      "canonical": "0.794 to 0.916",
+      "reason": "Four-encoder AP range across edema and effusion is 0.794 (Vim-Tiny edema AP) to 0.916 (ImageNet DenseNet121 effusion AP). 0.789 is Vim-Tiny's effusion AUROC, not AP (Vim effusion AP is 0.881)."
+    },
+    {
+      "id": "encoder_ap_range_auroc_lower_bound",
+      "regex": "0\\.789\\s*[–-]\\s*0\\.916",
+      "canonical": "0.794 to 0.916",
+      "reason": "Combines effusion AUROC 0.789 with effusion AP 0.916. Combined four-encoder AP range is 0.794 (Vim edema AP) to 0.916 (ImageNet effusion AP)."
     }
   ],
   "scan_files": [
@@ -76,8 +82,8 @@
       "file": "COLLAB.md",
       "strings": [
         "pleural effusion 0.883 vs 0.669",
-        "four encoders 0.789–0.916",
-        "AP 在 0.789–0.916",
+        "four encoders 0.794–0.916",
+        "AP 在 0.794–0.916",
         "水肿 +0.328 [+0.255, +0.408]，积液 +0.215 [+0.161, +0.266]",
         "on-file, CI validity under review",
         "[48:272, 48:272]"
@@ -168,15 +174,15 @@
       "file": "COLLAB.md",
       "location": "TL;DR (English)",
       "before": "pleural effusion 0.884 vs 0.669; four encoders 0.79–0.92",
-      "after": "pleural effusion 0.883 vs 0.669; four encoders 0.789–0.916",
-      "reason": "与主表数值和实际四编码器 AP 范围（0.789–0.916）对齐。"
+      "after": "pleural effusion 0.883 vs 0.669; four encoders 0.794–0.916",
+      "reason": "与主表数值和实际四编码器 AP 范围（0.794–0.916；2026-12-25 复核更正下界）对齐。"
     },
     {
       "file": "COLLAB.md",
       "location": "§1 提案理由",
       "before": "胸腔积液 AP 0.884 vs 0.669；四个冻结编码器 AP 在 0.79–0.92",
-      "after": "胸腔积液 AP 0.883 vs 0.669；四个冻结编码器 AP 在 0.789–0.916",
-      "reason": "同上；0.79–0.92 把 0.789 上舍入到 0.79、把 0.916 上舍入到 0.92，且未说明是两端点合并的范围。"
+      "after": "胸腔积液 AP 0.883 vs 0.669；四个冻结编码器 AP 在 0.794–0.916",
+      "reason": "同上；0.79–0.92 把 0.789 上舍入到 0.79、把 0.916 上舍入到 0.92，且未说明是两端点合并的范围。 2026-12-25 复核：四编码器两所见最小 AP 是 Vim 水肿 0.794，0.789 为积液 AUROC。"
     },
     {
       "file": "COLLAB.md",
@@ -191,6 +197,20 @@
       "before": "把 717/795（水肿）与 1,408/788（积液）写成所见 benchmark 的训练集明确标签计数",
       "after": "说明二者是病房队列内部评分训练计数（REPORT §2.4，3,950 训练住院上的无投照位图像探针）；benchmark train/val 明确标签计数留待 T0 从 findings.npz 聚合核对，并新增固定 provenance 段",
       "reason": "CodeBuddy 核验意见第 1 点：REPORT.md 第 93 行计数属于病房风险队列内部探针，非所见 benchmark 队列。"
+    },
+    {
+      "file": "readability/audit_manifest.json, COLLAB.md, readability/README.md",
+      "location": "四编码器 AP 范围 canonical / required_strings / 范围文字",
+      "before": "把 0.789（Vim-Tiny 胸腔积液 AUROC）当作四编码器 AP 下界，写成两端点合并 AP 范围的下限并加入 required_strings",
+      "after": "合并两所见的四编码器 AP 范围统一为 0.794–0.916（最小值为 Vim-Tiny 肺水肿 AP 0.794，最大值为 ImageNet DenseNet121 胸腔积液 AP 0.916）；required_strings 同步更新并新增旧范围串 stale pattern",
+      "reason": "原审计把 AUROC 0.789 当 AP 下界并反向锁死在必含字符串中；只改文字不改 manifest 会触发 FAIL。source_numbers.json 原始 AP/AUROC 数值本身无误（Vim 积液 AP 为 0.880/0.881，AUROC 为 0.789）。"
+    },
+    {
+      "file": "readability/derive_metrics.py, readability/audit_manifest.json",
+      "location": "HF 全局嵌入 ΔAUROC 区间说明文字",
+      "before": "文字写 just excluding zero at the upper bound 与 because the interval excludes zero at that precision",
+      "after": "明确写出区间 [−0.272, +0.00002] 下界为负、上界为小正值，整体跨零（包含 0）；eTable 4 多给一位小数只是避免把 +0.00002 四舍五入成 0.000",
+      "reason": "区间 −0.272 到 +0.00002 显然包含零，mde_table 的 CI excludes 0? 列（no）本来就算对了，只有解释性散文写反。与 CodeBuddy 18:11 复盘第 7 点一致。"
     }
   ],
   "rounding_notes": [
@@ -198,7 +218,7 @@
       "note": "Paired deltas are computed before rounding. Across all primary finding rows, recomputing delta from printed baseline and arm levels differs from the printed delta by at most 0.001 (e.g., effusion NIH ΔAP 0.883 - 0.669 = 0.214, printed 0.215; ΔAUROC 0.814 - 0.543 = 0.271, printed 0.270). The printed paired delta and its CI are canonical; do not recompute them from rounded levels."
     },
     {
-      "note": "For the HF readmission global-embedding arm, eTable 4 prints the AUROC CI upper bound as +0.00002 with extra precision because the interval excludes zero at that precision. Do not round it to 0.000."
+      "note": "For the HF readmission global-embedding arm, eTable 4 prints the AUROC CI upper bound as +0.00002 with extra precision. The interval is [−0.272, +0.00002]: the lower bound is negative and the upper bound is a small positive number, so the interval crosses (includes) zero. Extra precision only prevents the positive upper bound from rounding to 0.000; it does NOT mean the interval excludes zero. Do not round the upper bound to 0.000."
     },
     {
       "note": "The 48-h ward arm is a two-feature score probe, not a four-encoder full-embedding benchmark; it uses a different comparator (laboratories + projection) than the three current-image endpoints (projection only)."

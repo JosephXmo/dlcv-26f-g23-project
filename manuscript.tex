@@ -34,6 +34,19 @@
 
 \begin{document}
 
+\begin{quote}
+\noindent\textbf{Repository status notice (2026-12-25; not part of the formal course submission).}
+The formal course report is \texttt{course/report.tex}, built with
+\texttt{python3 course/package.py --final}; this long draft lacks \texttt{team.tex} and the
+Open-i additional-data section and must not be submitted directly. All echocardiographic
+(LVEF) claims below are \textbf{provisional (on-file, CI validity under review)}: the on-file
+evaluation fitted feature scaling before cross-validation fold splitting and used a
+presence-only patient bootstrap, and the corrected v2 evaluation (\texttt{lvef/eval\_lvef.py})
+has not yet been rerun on the private cache. Original on-file numbers are left unaltered below
+pending that rerun; see \texttt{LVEF-FINDINGS.md} and \texttt{COLLAB.md} for the preregistered
+decision rule. All LVEF intervals and claims must therefore not be cited as confirmed.
+\end{quote}
+
 \begin{center}
 {\Large\bfseries From Chest Radiograph Findings to Ward Prognosis\par}
 \smallskip
@@ -42,7 +55,7 @@
 
 \section*{Abstract}
 
-A frozen chest radiograph representation can encode findings documented in a report without improving prediction of a future clinical outcome. We benchmarked four frozen encoders (NIH DenseNet121, ImageNet DenseNet121, DeiT-Tiny, and Vim-Tiny) using linear probes for report-derived pulmonary edema and pleural effusion. Relative to models using anteroposterior/posteroanterior projection alone, test average precision (AP) increased from 0.528 to 0.794--0.886 for edema and from 0.669 to 0.880--0.916 for effusion. In a secondary analysis of 190 test admissions with a same-admission echocardiographic measurement, all four encoders identified a left ventricular ejection fraction of 40\% or less beyond projection (test AUROC, 0.62--0.71 vs 0.54; AP increase, 0.09--0.13; every 95\% CI excluded zero). We then tested whether two NIH-derived finding scores improved prediction of intensive care unit transfer or in-hospital death within 48 hours of imaging beyond laboratories and projection. Among 198 ward test admissions with 26 events, adding the scores changed AP from 0.244 to 0.239 (paired difference, $-0.005$; 95\% confidence interval, $-0.075$ to $+0.056$). Thus, report-derived findings and reduced left ventricular ejection fraction were identifiable beyond projection, but the ward analysis did not establish an incremental prognostic benefit for the two scores.
+A frozen chest radiograph representation can encode findings documented in a report without improving prediction of a future clinical outcome. We benchmarked four frozen encoders (NIH DenseNet121, ImageNet DenseNet121, DeiT-Tiny, and Vim-Tiny) using linear probes for report-derived pulmonary edema and pleural effusion. Relative to models using anteroposterior/posteroanterior projection alone, test average precision (AP) increased from 0.528 to 0.794--0.886 for edema and from 0.669 to 0.880--0.916 for effusion. In a secondary analysis of 190 test admissions with a same-admission echocardiographic measurement, all four encoders identified a left ventricular ejection fraction of 40\% or less beyond projection (test AUROC, 0.62--0.71 vs 0.54; AP increase, 0.09--0.13; every 95\% CI excluded zero in the legacy on-file evaluation; provisional, CI validity under review). We then tested whether two NIH-derived finding scores improved prediction of intensive care unit transfer or in-hospital death within 48 hours of imaging beyond laboratories and projection. Among 198 ward test admissions with 26 events, adding the scores changed AP from 0.244 to 0.239 (paired difference, $-0.005$; 95\% confidence interval, $-0.075$ to $+0.056$). Thus, report-derived findings and reduced left ventricular ejection fraction were identifiable beyond projection, but the ward analysis did not establish an incremental prognostic benefit for the two scores.
 
 \section*{Introduction}
 
@@ -151,7 +164,7 @@ Vim-Tiny & 0.794 & 0.266 [0.181, 0.351] & 0.881 & 0.212 [0.162, 0.263] \\
 
 \subsection*{Frozen Encoders Identified a Reduced Left Ventricular Ejection Fraction}
 
-Same-admission echocardiographic ejection fraction was available for 4,434 training (1,089 [24.6\%] with ejection fraction $\leq$40\%), 335 validation (70 [20.9\%]), and 190 test admissions (47 [24.7\%]); the matched test set comprised 189 patients. The median interval between the radiograph and the matched echocardiogram was $-1.5$ hours (5th to 95th percentile, $-45$ to $152$ hours). Projection alone reached a test AP of 0.264 and AUROC of 0.542. Each of the four encoders increased both metrics beyond projection (Table~\ref{tab:lvef}): test AP was 0.351 to 0.389 and AUROC 0.622 to 0.707, with paired differences of 0.087 to 0.125 for AP and 0.081 to 0.165 for AUROC; every 95\% CI excluded zero. Validation estimates were consistent (AP, 0.236 to 0.357 vs 0.220; AUROC, 0.562 to 0.655 vs 0.532). For the sensitivity endpoint of an ejection fraction of 50\% or less (69/190 test events), estimates were smaller: ImageNet DenseNet121 reached AP 0.472 and AUROC 0.626 (AP difference, 0.087; 95\% CI, 0.025 to 0.168; AUROC difference, 0.082; 95\% CI, 0.016 to 0.148) and Vim-Tiny reached AP 0.453 (AP difference, 0.068; 95\% CI, 0.010 to 0.150); the NIH and DeiT-Tiny intervals included zero. Model predictions were inversely correlated with the continuous ejection fraction on test (Spearman $\rho$: NIH, $-0.21$; ImageNet, $-0.16$; DeiT-Tiny, $-0.09$; Vim-Tiny, $-0.07$).
+Same-admission echocardiographic ejection fraction was available for 4,434 training (1,089 [24.6\%] with ejection fraction $\leq$40\%), 335 validation (70 [20.9\%]), and 190 test admissions (47 [24.7\%]); the matched test set comprised 189 patients. The median interval between the radiograph and the matched echocardiogram was $-1.5$ hours (5th to 95th percentile, $-45$ to $152$ hours). Projection alone reached a test AP of 0.264 and AUROC of 0.542. Each of the four encoders increased both metrics beyond projection (Table~\ref{tab:lvef}): test AP was 0.351 to 0.389 and AUROC 0.622 to 0.707, with paired differences of 0.087 to 0.125 for AP and 0.081 to 0.165 for AUROC; every 95\% CI excluded zero in the legacy on-file evaluation (provisional: CI validity under review pending the v2 rerun). Validation estimates were consistent (AP, 0.236 to 0.357 vs 0.220; AUROC, 0.562 to 0.655 vs 0.532). For the sensitivity endpoint of an ejection fraction of 50\% or less (69/190 test events), estimates were smaller: ImageNet DenseNet121 reached AP 0.472 and AUROC 0.626 (AP difference, 0.087; 95\% CI, 0.025 to 0.168; AUROC difference, 0.082; 95\% CI, 0.016 to 0.148) and Vim-Tiny reached AP 0.453 (AP difference, 0.068; 95\% CI, 0.010 to 0.150); the NIH and DeiT-Tiny intervals included zero. Model predictions were inversely correlated with the continuous ejection fraction on test (Spearman $\rho$: NIH, $-0.21$; ImageNet, $-0.16$; DeiT-Tiny, $-0.09$; Vim-Tiny, $-0.07$).
 
 \subsection*{Two NIH Finding Scores Did Not Show a Clear Prognostic Gain}
 
@@ -200,7 +213,7 @@ A separate exploratory pilot evaluated 30-day acute readmission after discharge 
 
 Across the four encoders, frozen features added information about two report-derived findings beyond projection. The ward experiment tested a narrower downstream question: whether two scores from one encoder improved discrimination beyond laboratories and projection. We did not observe a clear improvement in this cohort. The score distributions across predicted-risk strata describe how the two models' outputs vary together; they do not show that the image scores are redundant, explain the lack of a clear increment, or identify a subgroup that would benefit from imaging.
 
-The echocardiographic analysis identified a reduced left ventricular ejection fraction beyond projection with every encoder. Unlike the 48-hour ward endpoint, this comparison was against projection alone rather than against laboratories, ECG, and projection, so it does not show incremental value beyond a structured clinical model. The echocardiographic subset was defined by clinical ordering of echocardiography, and the measurement was concurrent with the radiograph (median, $-1.5$ hours). It supports the narrower claim that frozen representations carry clinically measurable cardiac information beyond acquisition cues, not that they improve 48-hour prognostic triage.
+On file and pending v2 rerun verification, the echocardiographic analysis identified a reduced left ventricular ejection fraction beyond projection with every encoder (provisional: CI validity under review). Unlike the 48-hour ward endpoint, this comparison was against projection alone rather than against laboratories, ECG, and projection, so it does not show incremental value beyond a structured clinical model. The echocardiographic subset was defined by clinical ordering of echocardiography, and the measurement was concurrent with the radiograph (median, $-1.5$ hours). It supports the narrower claim that frozen representations carry clinically measurable cardiac information beyond acquisition cues, not that they improve 48-hour prognostic triage.
 
 Projection may reflect acquisition circumstances or patient status, which makes it an informative control for the image probes. Its performance does not show that the encoders rely on projection, just as improvement over a constant does not establish improvement over a clinical baseline. The two-score and full-embedding comparisons evaluate different inputs; neither identifies which image features drive a risk prediction. Exploratory visualization checks are summarized in Supplement~\ref{sec:visual}. The wide intervals on the reused ward test set do not establish equivalence or exclude gains with other models or baselines.
 
@@ -212,7 +225,7 @@ The selected Symile radiographs represent a subset of admissions imaged within a
 
 \section*{Conclusions}
 
-Four frozen chest radiograph encoders improved decoding of report-derived edema and effusion beyond projection alone and identified a reduced echocardiographic left ventricular ejection fraction beyond projection. Adding two NIH-derived finding scores to laboratories and projection did not show a clear improvement in discrimination for 48-hour ICU transfer or in-hospital death. Decodability, concurrent identification, and incremental prognostic value require separate tests.
+Four frozen chest radiograph encoders improved decoding of report-derived edema and effusion beyond projection alone; whether all four also reliably identify a reduced echocardiographic left ventricular ejection fraction beyond projection is provisional pending the v2 rerun (on-file, CI validity under review). Adding two NIH-derived finding scores to laboratories and projection did not show a clear improvement in discrimination for 48-hour ICU transfer or in-hospital death. Decodability, concurrent identification, and incremental prognostic value require separate tests.
 
 \section*{References}
 

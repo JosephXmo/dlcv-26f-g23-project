@@ -413,8 +413,10 @@ def render_headroom_markdown(source: dict, rows: list[dict]) -> str:
         "HF readmission). A smaller headroom-closed fraction in the ward/HF rows partly reflects "
         "a stronger baseline, not only weaker image information.",
         "- **The HF global embedding is descriptive only.** Its AUROC interval is "
-        "\u22120.272 to +0.00002 (just excluding zero at the upper bound, as printed in eTable 4), "
-        "so it should not be described as a confirmed negative effect.",
+        "\u22120.272 to +0.00002 (this interval crosses zero: the lower bound is negative and "
+        "the upper bound is a small positive value; extra precision in eTable 4 only keeps "
+        "the upper bound from rounding to 0.000), so it neither confirms a negative effect "
+        "nor excludes zero.",
         "- **MDE and headroom are [derived] quantities.** They inherit every caveat of the "
         "on-file numbers: test sets were reused across endpoints, intervals are not simultaneous, "
         "and no multiplicity adjustment was applied. A ratio near 1.0 is not a significance test.",

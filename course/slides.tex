@@ -22,10 +22,14 @@
 \setbeamertemplate{navigation symbols}{}
 \setbeamersize{text margin left=9mm,text margin right=9mm}
 \setbeamertemplate{footline}{%
-  \begin{beamercolorbox}[wd=\paperwidth,sep=0pt,leftskip=9mm,rightskip=9mm]{footer}
-    {\color{Rule}\rule{\linewidth}{.45pt}}\par\vskip1.1mm
-    \scriptsize DLCV Project \enspace / \enspace Group 23\hfill
-    \insertframenumber\,/\,\inserttotalframenumber\par\vskip2.3mm
+  \begin{beamercolorbox}[wd=\paperwidth,sep=0pt]{footer}%
+    \noindent\hspace*{9mm}%
+    \begin{minipage}[t]{\dimexpr\paperwidth-18mm\relax}
+      \noindent{\color{Rule}\rule{\linewidth}{.45pt}}\par\vskip1.1mm
+      \scriptsize DLCV Project \enspace / \enspace Group 23\hfill
+      \insertframenumber\,/\,\inserttotalframenumber\par\vskip2.3mm
+    \end{minipage}%
+    \hspace*{9mm}%
   \end{beamercolorbox}}
 
 \newcommand{\kicker}[1]{{\small\bfseries\color{Blue}#1}\par\vspace{1mm}}
@@ -39,17 +43,18 @@
 \author{Group 23}
 \date{}
 
-% Target 4:15 total (0:30 / 0:32 / 0:45 / 0:45 / 0:46 / 0:34 / 0:23).
-% Rehearse and record with all confirmed students presenting; 5:00 maximum.
+% Target 4:20 total (38 / 47 / 43 / 47 / 35 / 28 / 22 s).
+% Three continuous parts for team members to claim (Part 1: Slides 1-2, Part 2: Slides 3-4, Part 3: Slides 5-7);
+% presenter assignments are intentionally not fixed on slides; 5:00 maximum.
 \begin{document}
 
-% 1 | 0:00--0:30
+% Part 1 | Slide 1 | 0:00--0:38 (38 s)
 \begin{frame}
-  \kicker{RESEARCH QUESTION}
+  \kicker{PART 1 -- QUESTION}
   {\huge\bfseries Reading a chest X-ray vs.\par predicting deterioration\par}
   \vspace{2mm}
   Can frozen image features do both?
-  \vspace{4mm}
+  \vspace{2.4mm}
   \begin{columns}[T,onlytextwidth]
     \column{.486\textwidth}
     \card{cardblue}{\textcolor{Blue}{\bfseries 01 / FINDINGS}\par\vspace{1.2mm}
@@ -60,11 +65,21 @@
       \textbf{What happens in 48 hours?}\par
       Two image scores showed no clear gain over labs and projection.}
   \end{columns}
+  \vspace{2.4mm}
+  {\color{Rule}\rule{\linewidth}{.45pt}}\par\vspace{1.2mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{.333\textwidth}
+    {\small\bfseries\color{Blue}Part 1\par}\vspace{.2mm}{\scriptsize Question \& motivation}\par{\scriptsize Slides 1--2}
+    \column{.333\textwidth}
+    {\small\bfseries\color{Teal}Part 2\par}\vspace{.2mm}{\scriptsize Protocol \& benchmark}\par{\scriptsize Slides 3--4}
+    \column{.333\textwidth}
+    {\small\bfseries\color{Ink}Part 3\par}\vspace{.2mm}{\scriptsize Ward boundary \& close}\par{\scriptsize Slides 5--7}
+  \end{columns}
 \end{frame}
 
-% 2 | 0:30--1:02
+% Part 1 | Slide 2 | 0:38--1:25 (47 s)
 \begin{frame}
-  \kicker{RELATED WORK \& CONTROL}
+  \kicker{PART 1 -- MOTIVATION \& AP/PA CONTROL}
   \decktitle{Projection is a shortcut worth testing}
   \begin{columns}[T,onlytextwidth]
     \column{.49\textwidth}
@@ -83,37 +98,37 @@
   \subtle{An informative projection baseline does not show that the encoders exploit it.}
 \end{frame}
 
-% 3 | 1:02--1:47
+% Part 2 | Slide 3 | 1:25--2:08 (43 s)
 \begin{frame}
-  \kicker{EXPERIMENTAL DESIGN}
+  \kicker{PART 2 -- EXPERIMENTAL DESIGN}
   \decktitle{One image source, two different tests}
-  \card{cardblue}{\textbf{Frontal X-ray $\rightarrow$ 224$\times$224 crop $\rightarrow$ frozen features $\rightarrow$ logistic models}\par\vspace{.8mm}
+  \card{cardblue}{\textbf{Frontal X-ray $\rightarrow$ 224$\times$224 crop $\rightarrow$ frozen features $\rightarrow$ logistic models}\par\vspace{.5mm}
     DenseNet121 (NIH or ImageNet) \enspace / \enspace DeiT-Tiny \enspace / \enspace Vim-Tiny}
-  \vspace{3mm}
+  \vspace{2mm}
   \begin{columns}[T,onlytextwidth]
     \column{.486\textwidth}
-    \textcolor{Blue}{\bfseries FINDING BENCHMARK}\par\vspace{1mm}
-    AP/PA alone vs. AP/PA + one embedding\par\vspace{.8mm}
-    Explicit positive/negative report labels only\par\vspace{.8mm}
+    \textcolor{Blue}{\bfseries FINDING BENCHMARK}\par\vspace{.6mm}
+    AP/PA vs. AP/PA + embedding\par\vspace{.6mm}
+    Explicit 0/1 report labels only\par\vspace{.6mm}
     Test: 170 edema / 256 effusion exams
     \column{.486\textwidth}
-    \textcolor{Teal}{\bfseries WARD PROGNOSIS}\par\vspace{1mm}
-    Labs + AP/PA vs. same + two NIH scores\par\vspace{.8mm}
-    Probe scores from pixels, not report labels\par\vspace{.8mm}
+    \textcolor{Teal}{\bfseries WARD PROGNOSIS}\par\vspace{.6mm}
+    Labs + AP/PA vs. same + 2 NIH scores\par\vspace{.6mm}
+    Probe scores from pixels, not labels\par\vspace{.6mm}
     Test: 198 admissions / 26 events
   \end{columns}
-  \vspace{3.5mm}
-  \subtle{Patient-disjoint splits (ward: 3,950 train / 310 validation / 198 test). Average precision (AP) is primary; AUROC is secondary. Differences use paired patient bootstrap.}
-  \vspace{.9mm}
-  \subtle{Sources: \source{https://doi.org/10.13026/3vvj-s428}{Symile-MIMIC} \enspace / \enspace \source{https://doi.org/10.13026/8360-t248}{MIMIC-CXR-JPG report labels} \enspace / \enspace \source{https://doi.org/10.13026/kpb9-mt58}{MIMIC-IV admissions and transfers}}
+  \vspace{2.2mm}
+  \subtle{Patient-disjoint splits (ward: 3,950 / 310 / 198). AP primary; AUROC secondary.}
+  \vspace{.5mm}
+  \subtle{Sources: \source{https://doi.org/10.13026/3vvj-s428}{Symile-MIMIC} \enspace/\enspace \source{https://doi.org/10.13026/8360-t248}{MIMIC-CXR-JPG labels} \enspace/\enspace \source{https://doi.org/10.13026/kpb9-mt58}{MIMIC-IV transfers}}
 \end{frame}
 
-% 4 | 1:47--2:32
+% Part 2 | Slide 4 | 2:08--2:55 (47 s)
 \begin{frame}
-  \kicker{RESULT 01 / FINDING BENCHMARK}
+  \kicker{PART 2 -- ENCODER BENCHMARK}
   \decktitle{All four encoders beat projection alone}
   \begingroup
-  \small\renewcommand{\arraystretch}{1.23}\setlength{\tabcolsep}{6pt}
+  \small\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{6pt}
   \centering
   \begin{tabular}{@{}lcccc@{}}
   \toprule
@@ -129,23 +144,23 @@
   \bottomrule
   \end{tabular}\par
   \endgroup
-  \vspace{2.6mm}
+  \vspace{1.8mm}
   \banner{All eight paired intervals exclude zero vs. AP/PA alone.}
   \vspace{.8mm}
-  \subtle{Pairs use the same test exams per finding; 2,000 patient bootstrap draws. The intervals do not compare encoders with one another.}
+  \subtle{2,000 patient bootstrap draws; CIs compare with AP/PA alone, not between encoders.}
 \end{frame}
 
-% 5 | 2:32--3:18
+% Part 3 | Slide 5 | 2:55--3:30 (35 s)
 \begin{frame}
-  \kicker{RESULT 02 / PRIMARY WARD COMPARISON}
+  \kicker{PART 3 -- WARD BOUNDARY}
   \decktitle{Two NIH scores showed no clear gain}
   \subtle{First ICU transfer or in-hospital death within 48 hours of imaging}
   \vspace{2.4mm}
   \begin{columns}[T,onlytextwidth]
     \column{.486\textwidth}
-    \card{cardblue}{Labs + AP/PA\hfill{\Large\bfseries 0.244}\,AP}
+    \card{cardblue}{Labs + AP/PA baseline\par\vspace{.8mm}{\Large\bfseries 0.244}\,AP}
     \column{.486\textwidth}
-    \card{cardteal}{+ Edema and effusion scores\hfill{\Large\bfseries 0.239}\,AP}
+    \card{cardteal}{+ Two NIH finding scores\par\vspace{.8mm}{\Large\bfseries 0.239}\,AP}
   \end{columns}
   \vspace{2.5mm}
   \centering
@@ -166,9 +181,9 @@
   \subtle{Same 198 test admissions (26 events). The interval allows a gain or loss.}
 \end{frame}
 
-% 6 | 3:18--3:52
+% Part 3 | Slide 6 | 3:30--3:58 (28 s)
 \begin{frame}
-  \kicker{SENSITIVITY \& LIMITATIONS}
+  \kicker{PART 3 -- SENSITIVITY, EXTRA DATA \& LIMITS}
   \decktitle{What the ward result cannot rule out}
   \begin{columns}[T,onlytextwidth]
     \column{.48\textwidth}
@@ -181,15 +196,13 @@
     \textbf{Restricted imaging cohort:} no faithful bedside early-warning comparator.
   \end{columns}
   \vspace{2.4mm}
-  \subtle{Report-derived labels are not independently adjudicated diagnoses.}
-  % Optional in-frame addendum, from course/ at build time. Use a compact
-  % aggregate-only block (up to two lines); do not introduce another frame.
-  \InputIfFileExists{slide-additional.tex}{}{}
+  \subtle{Report labels are not independently adjudicated diagnoses.}
+  \subtle{\textbf{Extra data (pipeline check only):} 55 public Open-i radiographs; frozen ResNet-18 pipeline verified under darkening, not clinical validation.}
 \end{frame}
 
-% 7 | 3:52--4:15
+% Part 3 | Slide 7 | 3:58--4:20 (22 s)
 \begin{frame}
-  \kicker{TAKEAWAY}
+  \kicker{PART 3 -- TAKEAWAY}
   {\huge\bfseries Decoding a finding is not\par the same as improving prognosis.\par}
   \vspace{3.8mm}
   \begin{columns}[T,onlytextwidth]
