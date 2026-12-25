@@ -36,7 +36,8 @@ finding analysis** (pulmonary edema, pleural effusion, and 6–8 CheXpert findin
 | Path | What |
 |---|---|
 | `COLLAB.md` | Proposal, task cards T0–T7, open questions Q1–Q6, status board, log |
-| `course/reproduce.py` | From-cache evaluation for `benchmark` and `ward`; `--smoke` uses synthetic data |
+| `course/reproduce.py` | From-cache evaluation for `benchmark` and `ward`; `--smoke` uses synthetic data (do not modify protocol) |
+| `course/reproduce_extensions.py` | Additional pure-CPU from-cache secondary analyses on `findings.npz` (zero new labels / zero GPU): `label_audit`, `encoder_pairwise`, `view_strata`, `uncertainty_sensitivity`, `learning_curve`, plus synthetic `smoke`. Aggregate-only JSON (`--out-json` writes chmod 0600); results are exploratory on previously inspected splits |
 | `course/extended-methods.tex`, `extended-results.tex` | Protocol details and metric caveats |
 | `REPORT.md`, `manuscript.tex` | Reported numbers and wording |
 | `lvef/` | Four frozen encoders extraction (author-local path constants) + LVEF v2 evaluation `eval_lvef.py` (pass `--out-dir` explicitly; never hard-code private paths in new code). Current LVEF JSONs are provisional (`on-file, CI validity under review`) until rerun |
@@ -52,6 +53,10 @@ uv run --locked --extra repro python -B course/reproduce.py smoke
 uv run --locked --extra repro python -B -m unittest discover -s course -p 'test_*.py'
 uv run --locked --extra repro python -B -m unittest discover -s tests
 python3 -B -m unittest discover -s lvef -p 'test_*.py'
+python3 -B -m unittest discover -s readability -p 'test_*.py'
+python3 -B readability/derive_metrics.py && python3 -B readability/audit_a4.py
+python3 -B course/reproduce_extensions.py smoke --draws 64
+# Without torch/wfdb locally, course + readability + lvef suites run directly with system python3 + scikit-learn.
 ```
 
 Real-data caches (`findings.npz`, `ward.npz`, Symile-MIMIC `data_npy`, encoder
